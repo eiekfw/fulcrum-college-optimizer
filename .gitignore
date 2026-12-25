@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.env
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.DS_Store
+Thumbs.db
+GEMINI.md
+HACKATHON_BRIEF.md
+submission/demo.mp4

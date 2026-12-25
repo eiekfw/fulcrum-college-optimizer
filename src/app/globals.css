@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-rail: #f4f7fb;
+
+  --ink-primary: #0c2340;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+
+  --accent-signal: #1d4ed8;
+  --accent-signal-hover: #1e40af;
+  --accent-soft: #eff6ff;
+
+  --status-feasible: #047857;
+  --status-feasible-bg: #ecfdf5;
+  --status-feasible-border: #a7f3d0;
+
+  --status-caution: #b45309;
+  --status-caution-bg: #fffbeb;
+  --status-caution-border: #fde68a;
+
+  --status-infeasible: #b91c1c;
+  --status-infeasible-bg: #fef2f2;
+  --status-infeasible-border: #fecaca;
+
+  --border-hairline: #dbe4ef;
+  --border-strong: #94a3b8;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink-primary);
+  background-color: var(--bg-canvas);
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Accessible focus outlines across all interactive controls */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--accent-signal);
+  outline-offset: 2px;
+}
+
+/* Native <dialog> scroll containment per Modern Web Guidance */
+dialog:modal {
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--ink-primary);
+  box-shadow: 0 24px 64px -16px rgba(12, 35, 64, 0.28);
+  max-width: min(760px, calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+  width: 100%;
+}
+
+dialog::backdrop {
+  background: rgba(12, 35, 64, 0.48);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive semantic table container */
+.ledger-table-wrap {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.ledger-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-subtle);
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Clean print stylesheet for Counselor / Family Blueprint */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0c2340 !important;
+  }
+}

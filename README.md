@@ -2,6 +2,7 @@
 
 > **Cosmo Hacks 2026 Submission — College+ Division**  
 > **Tracks:** Tech for Student & Community Life (College+ Division) & GradBuddy Financial Decision Award  
+> **Live Demo:** [https://fulcrum-college-optimizer.vercel.app](https://fulcrum-college-optimizer.vercel.app)  
 > **Demo Video (2m 36s):** [Watch on YouTube](https://youtu.be/3wxoZIY517Y)  
 > **Live Solver Backend:** 100% powered in real time by the [GradBuddy Plan API](https://plan.gradbuddy.io/docs) (`highs-wasm` MILP/LP optimization engine)
 

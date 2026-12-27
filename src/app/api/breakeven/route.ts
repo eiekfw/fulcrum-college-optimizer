@@ -1,10 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runBreakEvenBinarySearch } from "@/lib/optimizer";
-import type { StudentProfileInput } from "@/lib/gradbuddy-types";
+import type {
+  BreakEvenGoal,
+  BreakEvenRequest,
+  StudentProfileInput,
+} from "@/lib/gradbuddy-types";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<StudentProfileInput>;
+    const raw = (await req.json()) as Partial<BreakEvenRequest> & Partial<StudentProfileInput>;
+    const body = raw.profile ? raw.profile : raw;
+    const goal = (raw.goal ?? "auto") as BreakEvenGoal;
+    const targetMonthlyCap = raw.targetMonthlyCap ? Number(raw.targetMonthlyCap) : undefined;
+
     if (!body.collegeId || !body.major || !body.homeState) {
       return NextResponse.json(
         { error: "collegeId, major, and homeState are required." },
@@ -23,9 +31,11 @@ export async function POST(req: NextRequest) {
       parentContribution: Math.max(0, Number(body.parentContribution ?? 0)),
       workContribution: Math.max(0, Number(body.workContribution ?? 0)),
       outsideScholarship: Math.max(0, Number(body.outsideScholarship ?? 0)),
+      inputMode: body.inputMode === "award_letter" ? "award_letter" : "estimate",
+      awardOverride: body.awardOverride ?? null,
     };
 
-    const result = await runBreakEvenBinarySearch(profile);
+    const result = await runBreakEvenBinarySearch(profile, { goal, targetMonthlyCap });
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(

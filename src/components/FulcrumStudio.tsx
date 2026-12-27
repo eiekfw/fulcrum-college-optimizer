@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Award,
@@ -9,19 +9,26 @@ import {
   Cpu,
   Info,
   Loader2,
+  Printer,
   RefreshCw,
   Share2,
+  Sparkles,
   TrendingDown,
 } from "lucide-react";
 import type {
+  BreakEvenGoal,
   BreakEvenResponse,
   OptimizeResponse,
+  PathwayId,
   PathwayStrategyResult,
+  PinnedOfferItem,
   StudentProfileInput,
 } from "@/lib/gradbuddy-types";
 import { STUDENT_PRESETS } from "@/lib/presets";
 import { BreakEvenPanel } from "./BreakEvenPanel";
-import { formatCurrency, formatMonthsToYears } from "./formatters";
+import { CompareArena } from "./CompareArena";
+import { formatCompactCurrency, formatCurrency, formatMonthsToYears } from "./formatters";
+import { KnapsackBuilder } from "./KnapsackBuilder";
 import { MethodologyDialog } from "./MethodologyDialog";
 import { ParetoFrontierChart } from "./ParetoFrontierChart";
 import { PathwayDeepDive } from "./PathwayDeepDive";
@@ -55,12 +62,15 @@ export function FulcrumStudio() {
   const [data, setData] = useState<OptimizeResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedPathwayId, setSelectedPathwayId] =
-    useState<PathwayStrategyResult["id"]>("baseline");
+  const [selectedPathwayId, setSelectedPathwayId] = useState<PathwayId>("baseline");
+  const [customInspectedPathway, setCustomInspectedPathway] =
+    useState<PathwayStrategyResult | null>(null);
 
   const [breakEven, setBreakEven] = useState<BreakEvenResponse | null>(null);
   const [breakEvenLoading, setBreakEvenLoading] = useState<boolean>(false);
   const [breakEvenError, setBreakEvenError] = useState<string | null>(null);
+
+  const [pinnedOffers, setPinnedOffers] = useState<PinnedOfferItem[]>([]);
 
   const [methodOpen, setMethodOpen] = useState<boolean>(false);
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
@@ -72,6 +82,7 @@ export function FulcrumStudio() {
     setError(null);
     setBreakEven(null);
     setBreakEvenError(null);
+    setCustomInspectedPathway(null);
 
     try {
       const res = await fetch("/api/optimize", {
@@ -93,7 +104,6 @@ export function FulcrumStudio() {
     }
   }, []);
 
-  // Bootstrap once on mount (respecting optional non-sensitive URL query params)
   useEffect(() => {
     if (hasBootstrappedRef.current) return;
     hasBootstrappedRef.current = true;
@@ -123,8 +133,8 @@ export function FulcrumStudio() {
     const found = STUDENT_PRESETS.find((p) => p.id === presetId);
     if (!found) return;
     setActivePresetId(found.id);
-    setProfile(found.profile);
-    runOptimization(found.profile);
+    setProfile({ ...found.profile, inputMode: "estimate", awardOverride: null });
+    runOptimization({ ...found.profile, inputMode: "estimate", awardOverride: null });
   }
 
   function handleProfileChange(next: StudentProfileInput) {
@@ -139,14 +149,18 @@ export function FulcrumStudio() {
     runOptimization(next);
   }
 
-  async function handleRunBreakEven() {
+  async function handleRunBreakEven(goal: BreakEvenGoal = "auto", targetMonthlyCap?: number) {
     setBreakEvenLoading(true);
     setBreakEvenError(null);
     try {
       const res = await fetch("/api/breakeven", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profile),
+        body: JSON.stringify({
+          profile,
+          goal,
+          targetMonthlyCap,
+        }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Break-even solver failed.");
@@ -156,6 +170,103 @@ export function FulcrumStudio() {
     } finally {
       setBreakEvenLoading(false);
     }
+  }
+
+  function handleTogglePin(pw: PathwayStrategyResult, customLabel?: string) {
+    if (!data) return;
+    const pinKey =
+      pw.id === "custom_knapsack"
+        ? `${pw.collegeId}:knapsack:${pw.totalRepaid}`
+        : `${pw.collegeId}:${pw.id}`;
+
+    setPinnedOffers((prev) => {
+      if (prev.some((p) => p.pinKey === pinKey)) {
+        return prev.filter((p) => p.pinKey !== pinKey);
+      }
+      const nextItem: PinnedOfferItem = {
+        pinKey,
+        label: customLabel || pw.name,
+        collegeName: pw.collegeName,
+        major: data.profile.major,
+        homeState: data.profile.homeState,
+        pathway: pw,
+      };
+      // Keep max 3 pinned items (drop oldest if full)
+      const trimmed = prev.length >= 3 ? prev.slice(1) : prev;
+      return [...trimmed, nextItem];
+    });
+  }
+
+  function handleAutoPopulateArena() {
+    if (!data) return;
+    const feasible = data.pathways
+      .filter((p) => p.status === "plan" || p.status === "no-loans")
+      .sort((a, b) => a.totalRepaid - b.totalRepaid);
+
+    // Pick 3 distinct contrasting options: best overall, dream-school stacked/2+2, and 3-yr fast-track
+    const picks: PathwayStrategyResult[] = [];
+    for (const preferredId of [
+      "in_state_flagship",
+      "stacked_rescue",
+      "transfer_2_2",
+      "fast_track",
+      "work_study",
+      "housing",
+      "baseline",
+    ] as PathwayId[]) {
+      const found = feasible.find((p) => p.id === preferredId);
+      if (found && !picks.some((x) => x.id === found.id)) {
+        picks.push(found);
+      }
+      if (picks.length >= 3) break;
+    }
+
+    setPinnedOffers(
+      picks.map((pw) => ({
+        pinKey: `${pw.collegeId}:${pw.id}`,
+        label: pw.name,
+        collegeName: pw.collegeName,
+        major: data.profile.major,
+        homeState: data.profile.homeState,
+        pathway: pw,
+      }))
+    );
+  }
+
+  function handleExportCsv() {
+    if (!data) return;
+    const headers = [
+      "Pathway",
+      "College",
+      "Status",
+      "Total Borrowed ($)",
+      "Private Loans ($)",
+      "Total Repaid ($)",
+      "Monthly Payment ($)",
+      "Repayment Months",
+      "10-Year Net Wealth ($)",
+      "GradBuddy Signed Link",
+    ];
+    const rows = data.pathways.map((p) => [
+      `"${p.name.replace(/"/g, '""')}"`,
+      `"${p.collegeName.replace(/"/g, '""')}"`,
+      p.status,
+      p.totalBorrowed,
+      p.privateLoanAmount,
+      p.totalRepaid,
+      p.monthlyPayment,
+      p.repaymentMonths,
+      p.tenYearNetWealth,
+      `"${p.gradBuddyUrl ?? ""}"`,
+    ]);
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `fulcrum-${data.targetCollege.unit_id}-${data.profile.homeState}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function handleCopyShareLink() {
@@ -174,18 +285,34 @@ export function FulcrumStudio() {
     }
   }
 
+  const pinnedKeys = useMemo(
+    () => new Set(pinnedOffers.map((p) => p.pinKey)),
+    [pinnedOffers]
+  );
+
   const baseline = data?.pathways.find((p) => p.id === "baseline") ?? null;
   const recommended =
     (data?.recommendedId
       ? data.pathways.find((p) => p.id === data.recommendedId)
       : null) ?? baseline;
+
   const selectedPathway =
-    data?.pathways.find((p) => p.id === selectedPathwayId) ?? recommended ?? baseline;
+    customInspectedPathway ??
+    data?.pathways.find((p) => p.id === selectedPathwayId) ??
+    recommended ??
+    baseline;
 
   const feasibleRescueCount =
     data?.pathways.filter(
       (p) => p.id !== "baseline" && (p.status === "plan" || p.status === "no-loans")
     ).length ?? 0;
+
+  // Sticker price vs. True Net Price figures for first-gen equity clarity
+  const stickerCoa = baseline?.firstYearCostOfAttendance ?? 0;
+  const annualFreeGrants = baseline?.estimatedGrantsPerYear ?? 0;
+  const trueAnnualNet = Math.max(0, stickerCoa - annualFreeGrants);
+  const grantCoveragePct =
+    stickerCoa > 0 ? Math.min(100, Math.round((annualFreeGrants / stickerCoa) * 100)) : 0;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -204,31 +331,44 @@ export function FulcrumStudio() {
                 </span>
               </div>
               <p className="text-[11px] text-[var(--ink-muted)] truncate hidden md:block">
-                Find the structural levers that turn an unaffordable college offer into a feasible,
-                debt-light plan
+                Audit offer letters, stack structural levers, and solve exact scholarship
+                break-even thresholds live on GradBuddy
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             {data && (
-              <button
-                type="button"
-                onClick={handleCopyShareLink}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
-              >
-                {copiedShare ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[var(--status-feasible)]" aria-hidden="true" />
-                    Link copied
-                  </>
-                ) : (
-                  <>
-                    <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    Share setup
-                  </>
-                )}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                  Print brief
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyShareLink}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--bg-surface)] text-xs font-semibold text-[var(--ink-primary)] cursor-pointer"
+                >
+                  {copiedShare ? (
+                    <>
+                      <Check
+                        className="w-3.5 h-3.5 text-[var(--status-feasible)]"
+                        aria-hidden="true"
+                      />
+                      Link copied
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      Share setup
+                    </>
+                  )}
+                </button>
+              </>
             )}
             <button
               type="button"
@@ -244,7 +384,7 @@ export function FulcrumStudio() {
 
       {/* Main Split Workbench */}
       <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[336px_minmax(0,1fr)] gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[342px_minmax(0,1fr)] gap-6 items-start">
           {/* Left Control Rail */}
           <div className="no-print">
             <ProfileSidebar
@@ -290,21 +430,17 @@ export function FulcrumStudio() {
 
             {/* Loading State */}
             {loading && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="space-y-4"
-              >
+              <div role="status" aria-live="polite" className="space-y-4">
                 <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6 flex items-center gap-4">
                   <Loader2 className="w-6 h-6 text-[var(--accent-signal)] animate-spin shrink-0" />
                   <div>
                     <h2 className="text-sm font-bold text-[var(--ink-primary)]">
-                      Solving 6 structural degree pathways on GradBuddy HiGHS...
+                      Solving 7 structural degree pathways on GradBuddy HiGHS...
                     </h2>
                     <p className="text-xs text-[var(--ink-secondary)] mt-1">
                       Evaluating baseline, housing arbitrage, 3-year fast-track, work-study
-                      leverage, two-stage 2+2 community college transfer, and in-state flagship
-                      benchmark for{" "}
+                      leverage, 2+2 community college transfer, stacked dream-school knapsack, and
+                      in-state benchmark for{" "}
                       <span className="font-semibold text-[var(--ink-primary)]">
                         {profile.collegeName || `IPEDS #${profile.collegeId}`}
                       </span>
@@ -312,8 +448,8 @@ export function FulcrumStudio() {
                     </p>
                   </div>
                 </div>
-                <div className="grid sm:grid-cols-3 gap-4">
-                  {[1, 2, 3].map((n) => (
+                <div className="grid sm:grid-cols-4 gap-4">
+                  {[1, 2, 3, 4].map((n) => (
                     <div
                       key={n}
                       className="h-24 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] animate-pulse"
@@ -352,6 +488,17 @@ export function FulcrumStudio() {
                             Baseline feasible
                           </span>
                         )}
+                        {data.profile.inputMode === "award_letter" && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-900 border border-blue-200">
+                            Audited award letter
+                          </span>
+                        )}
+                        {baseline.freeTuitionProgram && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900">
+                            <Sparkles className="w-3 h-3" aria-hidden="true" />
+                            Free-tuition program detected
+                          </span>
+                        )}
                         <span className="text-xs text-[var(--ink-secondary)]">
                           {data.targetCollege.name} ({data.targetCollege.city},{" "}
                           {data.targetCollege.state})
@@ -359,12 +506,14 @@ export function FulcrumStudio() {
                       </div>
 
                       <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--ink-primary)] leading-snug">
-                        {baseline.status === "no-plan" && recommended && recommended.status !== "no-plan"
+                        {baseline.status === "no-plan" &&
+                        recommended &&
+                        recommended.status !== "no-plan"
                           ? `Rescue found: ${recommended.name} turns an infeasible ${data.profile.major} plan into ${formatCurrency(
                               recommended.totalRepaid
                             )} total repaid.`
                           : baseline.status === "no-plan"
-                          ? `All standard levers exceed the metro budget — use Break-Even Finder to compute the exact aid gap.`
+                          ? `All single levers exceed the metro budget — use Break-Even or Stack Levers below.`
                           : recommended &&
                             recommended.savedTotalVsBaseline &&
                             recommended.savedTotalVsBaseline > 500
@@ -373,7 +522,7 @@ export function FulcrumStudio() {
                             )} and cuts payoff to ${formatMonthsToYears(
                               recommended.repaymentMonths
                             )}.`
-                          : `Your ${data.profile.major} baseline is already strong at ${formatCurrency(
+                          : `Your ${data.profile.major} baseline is strong at ${formatCurrency(
                               baseline.totalRepaid
                             )} total repaid.`}
                       </h1>
@@ -384,20 +533,21 @@ export function FulcrumStudio() {
                               baseline.paymentLimit?.living_metro ?? "local metro"
                             }), the standard 4-year package cannot be repaid safely. Fulcrum found ${feasibleRescueCount} feasible alternative${
                               feasibleRescueCount === 1 ? "" : "s"
-                            } across your structural levers.`
+                            }—including stacked dream-school combinations.`
                           : `Baseline projects ${formatCurrency(
                               baseline.totalBorrowed
                             )} borrowed (${formatCurrency(
                               baseline.privateLoanAmount
                             )} private) on a ${formatCurrency(
                               baseline.startingIncome
-                            )} Year-1 salary. Compare all 6 solved levers below.`}
+                            )} Year-1 salary. Compare all 7 live-solved levers below.`}
                       </p>
                     </div>
 
                     {/* Live Solver Telemetry Pill */}
                     <div className="shrink-0 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] px-3 py-2 text-[11px] font-mono tabular-nums text-[var(--ink-secondary)]">
                       <div className="flex items-center gap-1.5 font-sans font-semibold text-[var(--ink-primary)]">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true" />
                         <Cpu className="w-3.5 h-3.5 text-[var(--accent-signal)]" aria-hidden="true" />
                         Live GradBuddy {data.solverMeta.engine}
                       </div>
@@ -444,48 +594,59 @@ export function FulcrumStudio() {
                     <div className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-3">
                       <div className="text-[11px] font-semibold text-[var(--ink-secondary)] flex items-center gap-1">
                         <TrendingDown className="w-3.5 h-3.5" aria-hidden="true" />
-                        Best monthly payment
+                        Best 10-yr net wealth
                       </div>
-                      <div className="text-lg font-extrabold font-mono tabular-nums text-[var(--ink-primary)] mt-0.5">
+                      <div className="text-lg font-extrabold font-mono tabular-nums text-[var(--status-feasible)] mt-0.5">
                         {recommended && recommended.status !== "no-plan"
-                          ? `${formatCurrency(recommended.monthlyPayment)}/mo`
+                          ? formatCompactCurrency(recommended.tenYearNetWealth)
                           : "—"}
                       </div>
                       <div className="text-[11px] text-[var(--ink-muted)] mt-0.5 font-mono tabular-nums">
                         {recommended && recommended.status !== "no-plan"
-                          ? `Debt-free in ${formatMonthsToYears(recommended.repaymentMonths)}`
+                          ? `${formatCurrency(recommended.monthlyPayment)}/mo · ${formatMonthsToYears(
+                              recommended.repaymentMonths
+                            )}`
                           : "No feasible plan yet"}
                       </div>
                     </div>
 
                     <div className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] p-3">
                       <div className="text-[11px] font-semibold text-[var(--ink-secondary)]">
-                        Projected Year-1 salary
+                        Sticker vs. True Net/yr
                       </div>
                       <div className="text-lg font-extrabold font-mono tabular-nums text-[var(--ink-primary)] mt-0.5">
-                        {formatCurrency(baseline.startingIncome)}
+                        {formatCurrency(trueAnnualNet)}
                       </div>
-                      <div className="text-[11px] text-[var(--ink-muted)] mt-0.5 truncate">
-                        {baseline.paymentLimit?.living_metro ?? data.targetCollege.city}
+                      <div className="text-[11px] text-[var(--ink-muted)] mt-0.5 font-mono tabular-nums">
+                        {formatCurrency(stickerCoa)} COA ({grantCoveragePct}% grants)
                       </div>
                     </div>
                   </div>
                 </section>
 
-                {/* 6-Lever Pathway Matrix */}
+                {/* 7-Lever Pathway Matrix */}
                 <PathwayMatrix
                   pathways={data.pathways}
-                  selectedId={selectedPathwayId}
+                  selectedId={customInspectedPathway ? "custom_knapsack" : selectedPathwayId}
                   recommendedId={data.recommendedId}
-                  onSelect={(id) => setSelectedPathwayId(id)}
+                  pinnedKeys={pinnedKeys}
+                  onSelect={(id) => {
+                    setCustomInspectedPathway(null);
+                    setSelectedPathwayId(id);
+                  }}
+                  onPin={(pw) => handleTogglePin(pw)}
+                  onExportCsv={handleExportCsv}
                 />
 
-                {/* Visual Split Row: Pareto Frontier + Break-Even Binary Search */}
+                {/* Visual Split Row: Pareto Frontier + Multi-Goal Break-Even Binary Search */}
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
                   <ParetoFrontierChart
                     pathways={data.pathways}
                     selectedId={selectedPathwayId}
-                    onSelect={(id) => setSelectedPathwayId(id)}
+                    onSelect={(id) => {
+                      setCustomInspectedPathway(null);
+                      setSelectedPathwayId(id);
+                    }}
                   />
                   <BreakEvenPanel
                     result={breakEven}
@@ -494,6 +655,26 @@ export function FulcrumStudio() {
                     onRun={handleRunBreakEven}
                   />
                 </div>
+
+                {/* Interactive "Pack Your Knapsack" Multi-Lever Combo Builder */}
+                <KnapsackBuilder
+                  profile={profile}
+                  collegeName={data.targetCollege.name}
+                  baseline={baseline}
+                  breakEven={breakEven}
+                  onPinPathway={(pw, lbl) => handleTogglePin(pw, lbl)}
+                  onInspectPathway={(pw) => setCustomInspectedPathway(pw)}
+                />
+
+                {/* Multi-Offer Head-to-Head Showdown Arena */}
+                <CompareArena
+                  pinned={pinnedOffers}
+                  onRemove={(key) =>
+                    setPinnedOffers((prev) => prev.filter((p) => p.pinKey !== key))
+                  }
+                  onClear={() => setPinnedOffers([])}
+                  onAutoPopulate={handleAutoPopulateArena}
+                />
 
                 {/* Deep-Dive Tabbed Workbench for Selected Pathway */}
                 {selectedPathway && (
@@ -525,7 +706,9 @@ export function FulcrumStudio() {
             </a>
             .
           </span>
-          <span>All costs, grants, salaries, and repayment trajectories solved live in real time.</span>
+          <span>
+            All costs, grants, salaries, 10-year ROI curves, and repayment plans solved live.
+          </span>
         </div>
       </footer>
 

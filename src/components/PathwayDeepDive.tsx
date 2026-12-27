@@ -58,6 +58,7 @@ export function PathwayDeepDive({
   onSwitchMajor,
 }: PathwayDeepDiveProps) {
   const [activeTab, setActiveTab] = useState<TabId>("amortization");
+  const [chartMode, setChartMode] = useState<"amortization" | "wealth">("amortization");
 
   // Stress test state
   const [salaryDeltaPct, setSalaryDeltaPct] = useState(-15);
@@ -139,7 +140,7 @@ export function PathwayDeepDive({
   const tabs: Array<{ id: TabId; label: string; icon: React.ReactNode }> = [
     {
       id: "amortization",
-      label: "Amortization & costs",
+      label: "Amortization & 10-yr ROI",
       icon: <AreaChartIcon className="w-3.5 h-3.5" aria-hidden="true" />,
     },
     {
@@ -283,55 +284,156 @@ export function PathwayDeepDive({
             </div>
           ) : (
             <div className="grid lg:grid-cols-3 gap-5">
-              {/* Amortization curve */}
+              {/* Amortization & 10-Year Net Wealth ROI Chart */}
               <div className="lg:col-span-2 border border-[var(--border-hairline)] rounded-xl p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
                   <div>
                     <h3 className="text-sm font-bold text-[var(--ink-primary)]">
-                      Loan balance trajectory: Optimal vs. Minimum-only
+                      {chartMode === "amortization"
+                        ? "Loan balance trajectory: Optimal vs. Minimum-only"
+                        : "10-year post-graduation cumulative net wealth ROI"}
                     </h3>
                     <p className="text-xs text-[var(--ink-secondary)]">
-                      GradBuddy&apos;s recommended schedule pays off debt in{" "}
-                      <span className="font-mono font-semibold text-[var(--ink-primary)]">
-                        {formatMonthsToYears(pathway.repaymentMonths)}
-                      </span>
-                      {pathway.interestSavedVsMinimum > 0 && (
+                      {chartMode === "amortization" ? (
                         <>
-                          {" "}
-                          and saves{" "}
-                          <span className="font-mono font-semibold text-[var(--status-feasible)]">
-                            {formatCurrency(pathway.interestSavedVsMinimum)}
+                          GradBuddy&apos;s recommended schedule pays off debt in{" "}
+                          <span className="font-mono font-semibold text-[var(--ink-primary)]">
+                            {formatMonthsToYears(pathway.repaymentMonths)}
+                          </span>
+                          {pathway.interestSavedVsMinimum > 0 && (
+                            <>
+                              {" "}
+                              and saves{" "}
+                              <span className="font-mono font-semibold text-[var(--status-feasible)]">
+                                {formatCurrency(pathway.interestSavedVsMinimum)}
+                              </span>{" "}
+                              compared to paying only minimums.
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          Projected 10-year cumulative earnings minus all real loan payments:{" "}
+                          <span className="font-mono font-bold text-[var(--status-feasible)]">
+                            {formatCurrency(pathway.tenYearNetWealth)}
                           </span>{" "}
-                          compared to paying only minimums.
+                          net surplus.
                         </>
                       )}
                     </p>
                   </div>
+                  <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-0.5 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setChartMode("amortization")}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer ${
+                        chartMode === "amortization"
+                          ? "bg-white text-[var(--ink-primary)] shadow-xs"
+                          : "text-[var(--ink-secondary)]"
+                      }`}
+                    >
+                      Debt payoff
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChartMode("wealth")}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer ${
+                        chartMode === "wealth"
+                          ? "bg-white text-[var(--status-feasible)] shadow-xs"
+                          : "text-[var(--ink-secondary)]"
+                      }`}
+                    >
+                      10-yr net wealth
+                    </button>
+                  </div>
                 </div>
 
-                {pathway.amortization.length > 0 ? (
+                {chartMode === "amortization" ? (
+                  pathway.amortization.length > 0 ? (
+                    <div className="h-64 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart
+                          data={pathway.amortization}
+                          margin={{ top: 8, right: 16, left: 4, bottom: 4 }}
+                        >
+                          <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                          <XAxis
+                            dataKey="yearLabel"
+                            tick={{ fontSize: 11, fill: "#475569" }}
+                          />
+                          <YAxis
+                            tickFormatter={(v) => formatCompactCurrency(Number(v))}
+                            tick={{ fontSize: 11, fill: "#475569" }}
+                            width={56}
+                          />
+                          <Tooltip
+                            formatter={(value, name) => [
+                              formatCurrency(Number(value)),
+                              name === "recommendedBalance"
+                                ? "Recommended balance"
+                                : "Minimum-only balance",
+                            ]}
+                            contentStyle={{
+                              backgroundColor: "#0C2340",
+                              border: "none",
+                              borderRadius: "8px",
+                              color: "#FFFFFF",
+                              fontSize: "12px",
+                            }}
+                          />
+                          <Legend
+                            wrapperStyle={{ fontSize: "11px" }}
+                            formatter={(val) =>
+                              val === "recommendedBalance"
+                                ? "Fulcrum / GradBuddy optimal"
+                                : "Minimum-only repayment"
+                            }
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="minimumBalance"
+                            stroke="#94A3B8"
+                            strokeDasharray="4 4"
+                            fill="#CBD5E1"
+                            fillOpacity={0.25}
+                            strokeWidth={2}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="recommendedBalance"
+                            stroke="#1D4ED8"
+                            fill="#1D4ED8"
+                            fillOpacity={0.14}
+                            strokeWidth={2.5}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--ink-muted)] py-12 text-center">
+                      Monthly schedule data unavailable for this plan.
+                    </p>
+                  )
+                ) : pathway.netWealthCurve.length > 0 ? (
                   <div className="h-64 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <AreaChart
-                        data={pathway.amortization}
+                        data={pathway.netWealthCurve}
                         margin={{ top: 8, right: 16, left: 4, bottom: 4 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis
-                          dataKey="yearLabel"
-                          tick={{ fontSize: 11, fill: "#475569" }}
-                        />
+                        <XAxis dataKey="yearLabel" tick={{ fontSize: 11, fill: "#475569" }} />
                         <YAxis
                           tickFormatter={(v) => formatCompactCurrency(Number(v))}
                           tick={{ fontSize: 11, fill: "#475569" }}
-                          width={56}
+                          width={58}
                         />
                         <Tooltip
                           formatter={(value, name) => [
                             formatCurrency(Number(value)),
-                            name === "recommendedBalance"
-                              ? "Recommended balance"
-                              : "Minimum-only balance",
+                            name === "netWealthAfterLoans"
+                              ? "Net wealth after loans"
+                              : "Cumulative gross earnings",
                           ]}
                           contentStyle={{
                             backgroundColor: "#0C2340",
@@ -344,26 +446,26 @@ export function PathwayDeepDive({
                         <Legend
                           wrapperStyle={{ fontSize: "11px" }}
                           formatter={(val) =>
-                            val === "recommendedBalance"
-                              ? "Fulcrum / GradBuddy optimal"
-                              : "Minimum-only repayment"
+                            val === "netWealthAfterLoans"
+                              ? "Net wealth after loan payments"
+                              : "Cumulative gross salary"
                           }
                         />
                         <Area
                           type="monotone"
-                          dataKey="minimumBalance"
+                          dataKey="cumulativeEarnings"
                           stroke="#94A3B8"
                           strokeDasharray="4 4"
                           fill="#CBD5E1"
-                          fillOpacity={0.25}
+                          fillOpacity={0.2}
                           strokeWidth={2}
                         />
                         <Area
                           type="monotone"
-                          dataKey="recommendedBalance"
-                          stroke="#1D4ED8"
-                          fill="#1D4ED8"
-                          fillOpacity={0.14}
+                          dataKey="netWealthAfterLoans"
+                          stroke="#047857"
+                          fill="#10B981"
+                          fillOpacity={0.18}
                           strokeWidth={2.5}
                         />
                       </AreaChart>
@@ -371,7 +473,7 @@ export function PathwayDeepDive({
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--ink-muted)] py-12 text-center">
-                    Monthly schedule data unavailable for this plan.
+                    Net wealth trajectory unavailable for infeasible plans.
                   </p>
                 )}
               </div>

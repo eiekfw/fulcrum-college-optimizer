@@ -15,6 +15,7 @@ export function generateFinancialAidAppeal(params: {
   const college = data.targetCollege.name;
   const baseline = data.pathways.find((p) => p.id === "baseline") ?? selectedPathway;
   const flagship = data.pathways.find((p) => p.id === "in_state_flagship");
+  const awardDisguised = data.profile.awardOverride?.disguisedLoansTotal ?? 0;
 
   const targetGapPerYear =
     breakEven?.thresholdPerYear && breakEven.thresholdPerYear > 0
@@ -37,11 +38,20 @@ export function generateFinancialAidAppeal(params: {
     "",
     `Current Aid & Affordability Gap`,
     `- Estimated First-Year Cost of Attendance: $${firstYearCost.toLocaleString()}`,
-    `- Current Estimated Annual Grants & Aid: $${firstYearGrant.toLocaleString()}`,
-    baseline.status === "no-plan"
-      ? `- Affordability Status: Under the current package, projected borrowing exceeds sustainable post-graduation repayment guidelines for a ${data.profile.major} graduate ($${baseline.startingIncome.toLocaleString()} projected Year-1 salary in ${baseline.paymentLimit?.living_metro ?? "the local metro"}).`
-      : `- Projected Total Borrowing: $${baseline.totalBorrowed.toLocaleString()} (including $${baseline.privateLoanAmount.toLocaleString()} in higher-interest private loans, totaling $${baseline.totalRepaid.toLocaleString()} repaid over ${(baseline.repaymentMonths / 12).toFixed(1)} years).`,
+    `- Free Grants & Scholarships (excluding loans & unearned work-study): $${firstYearGrant.toLocaleString()}`,
   ];
+
+  if (awardDisguised > 0) {
+    lines.push(
+      `- Loans Included in Offer Letter Summary: $${awardDisguised.toLocaleString()}/year in Federal/Parent PLUS borrowing (which must be repaid with interest rather than reducing tuition).`
+    );
+  }
+
+  lines.push(
+    baseline.status === "no-plan"
+      ? `- Affordability Status: Under the current grant package, projected borrowing exceeds sustainable post-graduation repayment guidelines for a ${data.profile.major} graduate ($${baseline.startingIncome.toLocaleString()} projected Year-1 salary in ${baseline.paymentLimit?.living_metro ?? "the local metro"}).`
+      : `- Projected Total Borrowing: $${baseline.totalBorrowed.toLocaleString()} (including $${baseline.privateLoanAmount.toLocaleString()} in higher-interest private loans, totaling $${baseline.totalRepaid.toLocaleString()} repaid over ${(baseline.repaymentMonths / 12).toFixed(1)} years).`
+  );
 
   if (flagship && (flagship.status === "plan" || flagship.status === "no-loans")) {
     lines.push(
@@ -54,7 +64,9 @@ export function generateFinancialAidAppeal(params: {
     `Specific Request`,
     `To attend ${college} responsibly—${
       breakEven?.mode === "feasibility"
-        ? "turning an infeasible repayment burden into a sustainable federal-anchored plan"
+        ? "turning an infeasible repayment burden into a sustainable repayment plan"
+        : breakEven?.mode === "monthly_cap" && breakEven.targetMonthlyCap
+        ? `keeping projected monthly loan payments at or below $${breakEven.targetMonthlyCap.toLocaleString()}/month`
         : "eliminating the need for high-interest private student loans"
     }—our optimization model shows that an additional $${targetGapPerYear.toLocaleString()} per year ($${totalGap.toLocaleString()} over ${baseline.graduationYears} years) in institutional grant aid would close the gap.`,
     "",

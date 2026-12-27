@@ -112,20 +112,18 @@ export function MethodologyDialog({ open, onClose }: MethodologyDialogProps) {
             />
             <div>
               <h2 className="font-bold text-[var(--ink-primary)] text-sm">
-                Multi-lever sweep &amp; bounded binary search
+                Award letter auditing, stacked knapsacks &amp; multi-goal binary search
               </h2>
               <p className="text-xs mt-1">
-                When a student&apos;s dream offer returns{" "}
-                <code className="font-mono text-[11px] bg-[var(--bg-subtle)] px-1 py-0.5 rounded">
-                  no-plan
-                </code>{" "}
-                or heavy private loans, Fulcrum evaluates six structural strategies (including a
-                two-stage 2+2 community college transfer carrying real{" "}
+                Paste any financial aid offer letter to strip disguised loans and unearned
+                work-study from true net price. Fulcrum solves seven structural pathways (including
+                a two-stage 2+2 transfer carrying real{" "}
                 <code className="font-mono text-[11px] bg-[var(--bg-subtle)] px-1 py-0.5 rounded">
                   preexisting_debt
-                </code>
-                ) and tags Pareto-optimal frontiers. The Break-Even Finder bisects additional annual
-                grant aid while preserving GradBuddy&apos;s native estimated grant row.
+                </code>{" "}
+                and a stacked dream-school knapsack), lets families stack custom levers with
+                optional Parent PLUS co-pay, and runs multi-goal binary searches (±$250/yr) to hit
+                feasibility, $0 private debt, or a monthly payment cap.
               </p>
             </div>
           </div>

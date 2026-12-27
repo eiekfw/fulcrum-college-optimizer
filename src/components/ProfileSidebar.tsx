@@ -1,14 +1,21 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   Building2,
+  FileSearch,
   GraduationCap,
   Loader2,
   Search,
+  ShieldAlert,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import {
+  parseAwardLetterText,
+  SAMPLE_AWARD_LETTER,
+} from "@/lib/award-parser";
 import type {
   CollegeDetail,
   CollegeSummary,
@@ -51,16 +58,23 @@ export function ProfileSidebar({
   const [loadingMajors, setLoadingMajors] = useState(false);
   const [majorFilter, setMajorFilter] = useState("");
 
+  const [awardText, setAwardText] = useState<string>("");
+
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
-  // Sync displayed college name when preset changes
+  const inputMode = profile.inputMode ?? "estimate";
+
+  const parsedAward = useMemo(
+    () => (awardText.trim().length > 10 ? parseAwardLetterText(awardText) : null),
+    [awardText]
+  );
+
   useEffect(() => {
     if (profile.collegeName) {
       setCollegeQuery(profile.collegeName);
     }
   }, [profile.collegeId, profile.collegeName]);
 
-  // Close college dropdown on outside click
   useEffect(() => {
     function handleOutside(e: MouseEvent) {
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
@@ -71,7 +85,6 @@ export function ProfileSidebar({
     return () => document.removeEventListener("mousedown", handleOutside);
   }, []);
 
-  // Fetch majors for currently selected college
   useEffect(() => {
     let active = true;
     setLoadingMajors(true);
@@ -105,7 +118,6 @@ export function ProfileSidebar({
     };
   }, [profile.collegeId, profile.degreeType]);
 
-  // Debounced live college search
   useEffect(() => {
     if (!dropdownOpen) return;
     const timer = setTimeout(() => {
@@ -133,63 +145,240 @@ export function ProfileSidebar({
     (m) => m.name.toLowerCase() === profile.major.toLowerCase()
   );
 
+  function switchInputMode(mode: "estimate" | "award_letter") {
+    if (mode === "estimate") {
+      onChangeProfile({
+        ...profile,
+        inputMode: "estimate",
+        awardOverride: null,
+      });
+    } else {
+      const text = awardText.trim() ? awardText : SAMPLE_AWARD_LETTER;
+      if (!awardText.trim()) setAwardText(text);
+      const parsed = parseAwardLetterText(text);
+      onChangeProfile({
+        ...profile,
+        inputMode: "award_letter",
+        workContribution: parsed.workStudyAmount || profile.workContribution,
+        awardOverride: {
+          tuition: parsed.tuition,
+          roomAndBoard: parsed.roomAndBoard,
+          otherExpenses: parsed.otherExpenses,
+          grantsTotal: parsed.totalGrants,
+          disguisedLoansTotal: parsed.disguisedLoansTotal,
+        },
+      });
+    }
+  }
+
+  function applySampleAwardAndSolve() {
+    setAwardText(SAMPLE_AWARD_LETTER);
+    const parsed = parseAwardLetterText(SAMPLE_AWARD_LETTER);
+    const next: StudentProfileInput = {
+      ...profile,
+      collegeId: "243780",
+      collegeName: "Purdue University-Main Campus",
+      major: "Computer Science",
+      homeState: "IL",
+      housing: "on_campus",
+      parentContribution: 15000,
+      workContribution: parsed.workStudyAmount,
+      outsideScholarship: 0,
+      inputMode: "award_letter",
+      awardOverride: {
+        tuition: parsed.tuition,
+        roomAndBoard: parsed.roomAndBoard,
+        otherExpenses: parsed.otherExpenses,
+        grantsTotal: parsed.totalGrants,
+        disguisedLoansTotal: parsed.disguisedLoansTotal,
+      },
+    };
+    setCollegeQuery("Purdue University-Main Campus");
+    onChangeProfile(next);
+    onSubmit(next);
+  }
+
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (inputMode === "award_letter" && parsedAward && parsedAward.tuition > 0) {
+      const next: StudentProfileInput = {
+        ...profile,
+        inputMode: "award_letter",
+        awardOverride: {
+          tuition: parsedAward.tuition,
+          roomAndBoard: parsedAward.roomAndBoard,
+          otherExpenses: parsedAward.otherExpenses,
+          grantsTotal: parsedAward.totalGrants,
+          disguisedLoansTotal: parsedAward.disguisedLoansTotal,
+        },
+      };
+      onChangeProfile(next);
+      onSubmit(next);
+      return;
+    }
     onSubmit(profile);
   }
 
   return (
     <aside
       aria-label="Student profile and optimization parameters"
-      className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl p-5 flex flex-col gap-5 lg:sticky lg:top-6"
+      className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl p-5 flex flex-col gap-4 lg:sticky lg:top-6"
     >
-      {/* Quick-start presets */}
-      <div>
-        <div className="flex items-center justify-between mb-2.5">
-          <h2 className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-[var(--accent-signal)]" aria-hidden="true" />
-            Sample rescue cases
-          </h2>
-          <span className="text-xs text-[var(--ink-muted)]">1-click live solve</span>
-        </div>
-        <div className="grid grid-cols-1 gap-2">
-          {STUDENT_PRESETS.map((preset) => {
-            const isActive = activePresetId === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => onSelectPreset(preset.id)}
-                disabled={loading}
-                className={`text-left rounded-lg border px-3 py-2.5 transition-colors cursor-pointer ${
-                  isActive
-                    ? "border-[var(--accent-signal)] bg-[var(--accent-soft)] text-[var(--ink-primary)]"
-                    : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] text-[var(--ink-primary)]"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold">{preset.label}</span>
-                  <span
-                    className={`text-[11px] font-medium ${
-                      isActive ? "text-[var(--accent-signal)]" : "text-[var(--ink-muted)]"
-                    }`}
-                  >
-                    {preset.profile.homeState}
-                  </span>
-                </div>
-                <p className="text-xs text-[var(--ink-secondary)] mt-0.5 leading-snug">
-                  {preset.tagline}
-                </p>
-              </button>
-            );
-          })}
-        </div>
+      {/* Dual Input Mode Switcher */}
+      <div
+        role="group"
+        aria-label="Input mode"
+        className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)]"
+      >
+        <button
+          type="button"
+          onClick={() => switchInputMode("estimate")}
+          className={`py-1.5 px-2 rounded-md text-xs font-bold transition-colors cursor-pointer ${
+            inputMode === "estimate"
+              ? "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-xs"
+              : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+          }`}
+        >
+          Estimate from income
+        </button>
+        <button
+          type="button"
+          onClick={() => switchInputMode("award_letter")}
+          className={`py-1.5 px-2 rounded-md text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer ${
+            inputMode === "award_letter"
+              ? "bg-[var(--bg-surface)] text-[var(--accent-signal)] shadow-xs"
+              : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+          }`}
+        >
+          <FileSearch className="w-3.5 h-3.5" aria-hidden="true" />
+          Audit award letter
+        </button>
       </div>
+
+      {/* Mode A: Sample Presets */}
+      {inputMode === "estimate" ? (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-sm font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[var(--accent-signal)]" aria-hidden="true" />
+              Sample rescue cases
+            </h2>
+            <span className="text-xs text-[var(--ink-muted)]">1-click live solve</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2">
+            {STUDENT_PRESETS.map((preset) => {
+              const isActive = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => onSelectPreset(preset.id)}
+                  disabled={loading}
+                  className={`text-left rounded-lg border px-3 py-2 transition-colors cursor-pointer ${
+                    isActive
+                      ? "border-[var(--accent-signal)] bg-[var(--accent-soft)] text-[var(--ink-primary)]"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] text-[var(--ink-primary)]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold">{preset.label}</span>
+                    <span
+                      className={`text-[11px] font-medium ${
+                        isActive ? "text-[var(--accent-signal)]" : "text-[var(--ink-muted)]"
+                      }`}
+                    >
+                      {preset.profile.homeState}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[var(--ink-secondary)] mt-0.5 leading-snug">
+                    {preset.tagline}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        /* Mode B: Financial Aid Award Letter Paste & Deception Trap Auditor */
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-xs font-bold text-[var(--ink-primary)] flex items-center gap-1.5">
+              <ShieldAlert className="w-4 h-4 text-[var(--status-infeasible)]" aria-hidden="true" />
+              Award letter trap detector
+            </h2>
+            <button
+              type="button"
+              onClick={applySampleAwardAndSolve}
+              disabled={loading}
+              className="text-[11px] font-semibold text-[var(--accent-signal)] hover:underline cursor-pointer"
+            >
+              Load sample &amp; solve
+            </button>
+          </div>
+          <textarea
+            aria-label="Paste college financial aid award letter text"
+            rows={6}
+            value={awardText}
+            onChange={(e) => {
+              setAwardText(e.target.value);
+              const parsed = parseAwardLetterText(e.target.value);
+              if (parsed.tuition > 0) {
+                onChangeProfile({
+                  ...profile,
+                  inputMode: "award_letter",
+                  workContribution: parsed.workStudyAmount,
+                  awardOverride: {
+                    tuition: parsed.tuition,
+                    roomAndBoard: parsed.roomAndBoard,
+                    otherExpenses: parsed.otherExpenses,
+                    grantsTotal: parsed.totalGrants,
+                    disguisedLoansTotal: parsed.disguisedLoansTotal,
+                  },
+                });
+              }
+            }}
+            placeholder="Paste tuition, housing, grants, work-study, and loans from your offer letter..."
+            className="w-full p-2.5 text-[11px] font-mono leading-relaxed rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-primary)]"
+          />
+
+          {parsedAward && parsedAward.tuition > 0 && (
+            <div className="rounded-lg border border-[var(--status-infeasible-border)] bg-[var(--status-infeasible-bg)] p-3 space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-mono tabular-nums">
+                <span className="font-sans text-[var(--ink-secondary)]">Letter claimed net:</span>
+                <span className="line-through text-[var(--ink-muted)]">
+                  {formatCurrency(parsedAward.claimedNetPrice)}/yr
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+                <span className="font-sans font-bold text-[var(--status-infeasible)]">
+                  True audited net price:
+                </span>
+                <span className="font-extrabold text-[var(--status-infeasible)]">
+                  {formatCurrency(parsedAward.trueNetPrice)}/yr
+                </span>
+              </div>
+              {parsedAward.traps.length > 0 && (
+                <div className="pt-1.5 border-t border-red-200/80 space-y-1.5">
+                  {parsedAward.traps.map((trap) => (
+                    <div key={trap.id} className="text-[11px] leading-snug">
+                      <div className="font-bold text-[var(--status-infeasible)] flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        {trap.title}
+                      </div>
+                      <p className="text-[var(--ink-secondary)] mt-0.5">{trap.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <hr className="border-[var(--border-hairline)]" />
 
       {/* Main live profile form */}
-      <form onSubmit={handleFormSubmit} className="flex flex-col gap-4">
+      <form onSubmit={handleFormSubmit} className="flex flex-col gap-3.5">
         <div className="flex items-center gap-1.5">
           <SlidersHorizontal className="w-4 h-4 text-[var(--ink-secondary)]" aria-hidden="true" />
           <h2 className="text-sm font-bold text-[var(--ink-primary)]">Student profile</h2>
@@ -226,7 +415,7 @@ export function ProfileSidebar({
               placeholder="Search MIT, UCLA, Purdue, NYU..."
               autoComplete="off"
               spellCheck={false}
-              className="w-full pl-9 pr-3 py-2.5 text-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
             />
           </div>
 
@@ -284,7 +473,7 @@ export function ProfileSidebar({
           )}
         </div>
 
-        {/* Major selector with projected pay */}
+        {/* Major selector */}
         <div>
           <div className="flex items-center justify-between mb-1">
             <label
@@ -296,7 +485,7 @@ export function ProfileSidebar({
             {loadingMajors && (
               <span className="text-[11px] text-[var(--ink-muted)] flex items-center gap-1">
                 <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-                Loading pay data
+                Loading pay
               </span>
             )}
           </div>
@@ -318,7 +507,7 @@ export function ProfileSidebar({
                 major: e.target.value,
               })
             }
-            className="w-full px-3 py-2.5 text-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+            className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
           >
             {!hasCurrentMajor && <option value={profile.major}>{profile.major}</option>}
             {filteredMajors.slice(0, 150).map((m) => (
@@ -331,7 +520,7 @@ export function ProfileSidebar({
         </div>
 
         {/* Home state & Family income */}
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-2">
           <div>
             <label
               htmlFor="home-state"
@@ -346,7 +535,7 @@ export function ProfileSidebar({
               onChange={(e) =>
                 onChangeProfile({ ...profile, homeState: e.target.value })
               }
-              className="w-full px-2.5 py-2.5 text-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+              className="w-full px-2 py-2 text-sm rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
             >
               {US_STATES.map((st) => (
                 <option key={st} value={st}>
@@ -376,13 +565,13 @@ export function ProfileSidebar({
                   const num = Number(e.target.value.replace(/[^\d]/g, "")) || 0;
                   onChangeProfile({ ...profile, familyIncome: Math.min(1000000, num) });
                 }}
-                className="w-full pl-7 pr-3 py-2.5 text-sm font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
+                className="w-full pl-7 pr-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)]"
               />
             </div>
           </div>
         </div>
 
-        {/* Housing radio group (3 mutually exclusive options -> visible radios per Modern Web Guidance) */}
+        {/* Housing radio group */}
         <fieldset>
           <legend className="text-xs font-semibold text-[var(--ink-secondary)] mb-1.5">
             Baseline housing
@@ -393,7 +582,7 @@ export function ProfileSidebar({
               return (
                 <label
                   key={opt.value}
-                  className={`flex flex-col items-start px-2.5 py-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                  className={`flex flex-col items-start px-2 py-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
                     checked
                       ? "border-[var(--accent-signal)] bg-[var(--accent-soft)] text-[var(--ink-primary)] font-semibold"
                       : "border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
@@ -438,7 +627,7 @@ export function ProfileSidebar({
                   parentContribution: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
                 })
               }
-              className="w-full px-2.5 py-2 text-xs font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+              className="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
             />
           </div>
           <div>
@@ -460,7 +649,7 @@ export function ProfileSidebar({
                   workContribution: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
                 })
               }
-              className="w-full px-2.5 py-2 text-xs font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+              className="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
             />
           </div>
           <div>
@@ -482,7 +671,7 @@ export function ProfileSidebar({
                   outsideScholarship: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
                 })
               }
-              className="w-full px-2.5 py-2 text-xs font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
+              className="w-full px-2 py-1.5 text-xs font-mono tabular-nums rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]"
             />
           </div>
         </div>
@@ -490,17 +679,19 @@ export function ProfileSidebar({
         <button
           type="submit"
           disabled={loading}
-          className="w-full mt-1 py-3 px-4 rounded-lg bg-[var(--ink-primary)] hover:bg-[#16365e] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          className="w-full mt-1 py-2.5 px-4 rounded-lg bg-[var(--ink-primary)] hover:bg-[#16365e] disabled:opacity-60 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              Solving 6 pathways live...
+              Solving 7 pathways live...
             </>
           ) : (
             <>
               <GraduationCap className="w-4 h-4" aria-hidden="true" />
-              Run 6-lever optimization
+              {inputMode === "award_letter"
+                ? "Audit offer & run 7-lever solve"
+                : "Run 7-lever optimization"}
             </>
           )}
         </button>

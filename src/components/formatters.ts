@@ -10,6 +10,9 @@ export function formatCurrency(value: number | null | undefined): string {
 }
 
 export function formatCompactCurrency(value: number): string {
+  if (Math.abs(value) >= 1_000_000) {
+    return `$${(value / 1_000_000).toFixed(2)}M`;
+  }
   if (Math.abs(value) >= 1000) {
     return `$${(value / 1000).toFixed(value % 1000 === 0 ? 0 : 1)}k`;
   }

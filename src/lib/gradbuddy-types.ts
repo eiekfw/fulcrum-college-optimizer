@@ -7,6 +7,8 @@ export type HousingOption =
 
 export type FederalRepaymentPlan = "standard" | "rap" | "rap_forgiveness";
 
+export type BreakEvenGoal = "auto" | "feasibility" | "zero_private" | "monthly_cap";
+
 export interface CollegeSummary {
   unit_id: string;
   name: string;
@@ -73,6 +75,9 @@ export interface PlanPersonInput {
   housing?: HousingOption;
   family_income?: number;
   graduation_time?: number;
+  tuition?: number;
+  room_and_board?: number;
+  other_expenses?: number;
   parent_contribution?: number;
   student_employment_contribution?: number;
   scholarships?: ScholarshipItem[];
@@ -80,6 +85,9 @@ export interface PlanPersonInput {
   starting_income?: number;
   federal_repayment_plan?: FederalRepaymentPlan;
   max_dti?: number;
+  show_parent_plus?: boolean;
+  parent_monthly_budget?: number;
+  student_monthly_budget?: number;
 }
 
 export interface PlanRequestBody {
@@ -117,6 +125,12 @@ export interface PlanHeadline {
   repayment_months: number;
   college_years: number;
   no_new_loans: boolean;
+  payers?: {
+    student_first_payment?: number;
+    parent_first_payment?: number;
+    student_total?: number;
+    parent_total?: number;
+  } | null;
   breakdown?: {
     borrowed: number;
     borrowed_by_year: number[];
@@ -193,6 +207,7 @@ export interface PlanAnswer {
     graduation_time: number;
     major: string;
     max_dti: number;
+    income_appreciation?: number;
     federal_repayment_plan: FederalRepaymentPlan;
     [key: string]: unknown;
   };
@@ -263,6 +278,14 @@ export interface PlanAnswer {
   };
 }
 
+export interface AwardLetterOverride {
+  tuition: number;
+  roomAndBoard: number;
+  otherExpenses: number;
+  grantsTotal: number;
+  disguisedLoansTotal?: number;
+}
+
 export interface StudentProfileInput {
   collegeId: string;
   collegeName?: string;
@@ -274,6 +297,8 @@ export interface StudentProfileInput {
   parentContribution: number;
   workContribution: number;
   outsideScholarship: number;
+  inputMode?: "estimate" | "award_letter";
+  awardOverride?: AwardLetterOverride | null;
 }
 
 export interface AmortizationPoint {
@@ -284,14 +309,26 @@ export interface AmortizationPoint {
   monthlyPayment: number;
 }
 
+export interface NetWealthPoint {
+  year: number;
+  yearLabel: string;
+  cumulativeEarnings: number;
+  cumulativeLoanPaid: number;
+  netWealthAfterLoans: number;
+}
+
+export type PathwayId =
+  | "baseline"
+  | "housing"
+  | "fast_track"
+  | "work_study"
+  | "transfer_2_2"
+  | "stacked_rescue"
+  | "in_state_flagship"
+  | "custom_knapsack";
+
 export interface PathwayStrategyResult {
-  id:
-    | "baseline"
-    | "housing"
-    | "fast_track"
-    | "work_study"
-    | "transfer_2_2"
-    | "in_state_flagship";
+  id: PathwayId;
   name: string;
   shortLabel: string;
   leverDescription: string;
@@ -318,6 +355,13 @@ export interface PathwayStrategyResult {
   savedTotalVsBaseline: number | null;
   savedMonthsVsBaseline: number | null;
   workLeverageMultiplier?: number;
+  tenYearNetWealth: number;
+  netWealthCurve: NetWealthPoint[];
+  freeTuitionProgram: boolean;
+  parentPlusSummary?: {
+    studentFirstMonthly: number;
+    parentFirstMonthly: number;
+  } | null;
   paymentLimit: PaymentLimit | null;
   explanation: PlanExplanation | null;
   collegeYears: CollegeYearBreakdown[];
@@ -340,7 +384,7 @@ export interface OptimizeResponse {
     housings: CollegeHousingPriceOption[];
   };
   pathways: PathwayStrategyResult[];
-  recommendedId: PathwayStrategyResult["id"] | null;
+  recommendedId: PathwayId | null;
   adjacentMajors: Array<{
     cip_code: string;
     name: string;
@@ -365,13 +409,22 @@ export interface BreakEvenProbe {
   privateLoans: number;
   totalRepaid: number;
   monthlyPayment: number;
+  matchedGoal: boolean;
+}
+
+export interface BreakEvenRequest {
+  profile: StudentProfileInput;
+  goal?: BreakEvenGoal;
+  targetMonthlyCap?: number;
 }
 
 export interface BreakEvenResponse {
-  mode: "feasibility" | "zero_private" | "already_clear";
+  mode: "feasibility" | "zero_private" | "monthly_cap" | "already_clear";
+  targetMonthlyCap?: number;
   baselineStatus: "no-loans" | "plan" | "no-plan";
   baselinePrivateLoans: number;
   baselineTotalRepaid: number;
+  baselineMonthlyPayment: number;
   thresholdPerYear: number | null;
   thresholdFourYearTotal: number | null;
   resultingTotalRepaid: number | null;
@@ -379,6 +432,23 @@ export interface BreakEvenResponse {
   resultingGradBuddyUrl: string | null;
   probes: BreakEvenProbe[];
   summary: string;
+}
+
+export interface KnapsackRequest {
+  profile: StudentProfileInput;
+  pace: "standard_4yr" | "fast_3yr" | "transfer_2_2";
+  housing: HousingOption;
+  workPerYear: number;
+  outsideScholarshipPerYear: number;
+  repaymentPlan: FederalRepaymentPlan;
+  enableParentPlus: boolean;
+  parentMonthlyBudget: number;
+}
+
+export interface KnapsackResponse {
+  pathway: PathwayStrategyResult;
+  activeLevers: string[];
+  elapsedMs: number;
 }
 
 export interface StressTestRequest {
@@ -403,4 +473,13 @@ export interface StressTestResponse {
   paymentLimit: PaymentLimit;
   explanation: PlanExplanation;
   gradBuddyUrl: string;
+}
+
+export interface PinnedOfferItem {
+  pinKey: string;
+  label: string;
+  collegeName: string;
+  major: string;
+  homeState: string;
+  pathway: PathwayStrategyResult;
 }

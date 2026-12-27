@@ -23,6 +23,8 @@ export async function POST(req: NextRequest) {
       parentContribution: Math.max(0, Number(body.parentContribution ?? 0)),
       workContribution: Math.max(0, Number(body.workContribution ?? 0)),
       outsideScholarship: Math.max(0, Number(body.outsideScholarship ?? 0)),
+      inputMode: body.inputMode === "award_letter" ? "award_letter" : "estimate",
+      awardOverride: body.awardOverride ?? null,
     };
 
     const result = await runMultiPathwayOptimization(profile);

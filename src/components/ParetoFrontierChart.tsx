@@ -11,22 +11,23 @@ import {
   YAxis,
   ZAxis,
 } from "recharts";
-import type { PathwayStrategyResult } from "@/lib/gradbuddy-types";
+import type { PathwayId, PathwayStrategyResult } from "@/lib/gradbuddy-types";
 import { formatCompactCurrency, formatCurrency, formatMonthsToYears } from "./formatters";
 
 interface ParetoFrontierChartProps {
   pathways: PathwayStrategyResult[];
-  selectedId: PathwayStrategyResult["id"];
-  onSelect: (id: PathwayStrategyResult["id"]) => void;
+  selectedId: PathwayId;
+  onSelect: (id: PathwayId) => void;
 }
 
 interface ChartPoint {
-  id: PathwayStrategyResult["id"];
+  id: PathwayId;
   name: string;
   shortLabel: string;
   years: number;
   totalRepaid: number;
   monthlyPayment: number;
+  tenYearNetWealth: number;
   isPareto: boolean;
   isSelected: boolean;
   status: PathwayStrategyResult["status"];
@@ -46,6 +47,7 @@ export function ParetoFrontierChart({
       years: Number((p.repaymentMonths / 12).toFixed(2)),
       totalRepaid: p.totalRepaid,
       monthlyPayment: p.monthlyPayment,
+      tenYearNetWealth: p.tenYearNetWealth,
       isPareto: p.isParetoOptimal,
       isSelected: p.id === selectedId,
       status: p.status,
@@ -53,8 +55,18 @@ export function ParetoFrontierChart({
 
   const infeasibleCount = pathways.filter((p) => p.status === "no-plan").length;
 
-  const paretoPoints = feasiblePoints.filter((p) => p.isPareto);
-  const dominatedPoints = feasiblePoints.filter((p) => !p.isPareto);
+  const paretoPoints = feasiblePoints
+    .filter((p) => p.isPareto)
+    .sort((a, b) => a.years - b.years || a.totalRepaid - b.totalRepaid);
+
+  const dominatedPoints = feasiblePoints
+    .filter((p) => !p.isPareto)
+    .sort((a, b) => a.years - b.years || a.totalRepaid - b.totalRepaid);
+
+  // Also trace a faint frontier curve across all feasible sorted points so visual direction is immediate
+  const allSortedForLine = [...feasiblePoints].sort(
+    (a, b) => a.years - b.years || a.totalRepaid - b.totalRepaid
+  );
 
   return (
     <section
@@ -67,8 +79,8 @@ export function ParetoFrontierChart({
             Pareto payoff frontier
           </h3>
           <p className="text-xs text-[var(--ink-secondary)] mt-0.5">
-            Closer to bottom-left means lower total repayment and faster freedom from debt. Click
-            any point to inspect.
+            Closer to bottom-left means lower total repayment and faster debt freedom. Click any
+            node to inspect its amortization and ROI curve.
           </p>
         </div>
         <div className="flex items-center gap-3 text-[11px] font-medium">
@@ -84,19 +96,19 @@ export function ParetoFrontierChart({
       </div>
 
       {feasiblePoints.length === 0 ? (
-        <div className="h-60 rounded-lg border border-dashed border-[var(--status-infeasible-border)] bg-[var(--status-infeasible-bg)] flex flex-col items-center justify-center p-6 text-center">
+        <div className="h-64 rounded-lg border border-dashed border-[var(--status-infeasible-border)] bg-[var(--status-infeasible-bg)] flex flex-col items-center justify-center p-6 text-center">
           <p className="text-sm font-semibold text-[var(--status-infeasible)]">
             No feasible pathways on the current frontier
           </p>
           <p className="text-xs text-[var(--ink-secondary)] mt-1 max-w-sm">
-            All 6 tested structures exceeded safe post-graduation budgets. Run the Scholarship
-            Break-Even Finder to compute the exact grant amount needed.
+            Use the Multi-Goal Break-Even Solver on the right or stack levers in the Knapsack
+            Builder to uncover a feasible rescue.
           </p>
         </div>
       ) : (
-        <div className="h-64 w-full">
+        <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <ScatterChart margin={{ top: 28, right: 28, bottom: 22, left: 8 }}>
+            <ScatterChart margin={{ top: 28, right: 32, bottom: 22, left: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
               <XAxis
                 type="number"
@@ -124,7 +136,7 @@ export function ParetoFrontierChart({
                 tick={{ fontSize: 11, fill: "#475569" }}
                 width={58}
               />
-              <ZAxis type="number" dataKey="monthlyPayment" range={[90, 260]} />
+              <ZAxis type="number" dataKey="monthlyPayment" range={[95, 250]} />
               <Tooltip
                 cursor={{ strokeDasharray: "3 3", stroke: "#94A3B8" }}
                 content={({ active, payload }) => {
@@ -137,6 +149,7 @@ export function ParetoFrontierChart({
                         <div>Total repaid: {formatCurrency(pt.totalRepaid)}</div>
                         <div>Payoff time: {formatMonthsToYears(Math.round(pt.years * 12))}</div>
                         <div>Monthly start: {formatCurrency(pt.monthlyPayment)}/mo</div>
+                        <div>10-yr net wealth: {formatCurrency(pt.tenYearNetWealth)}</div>
                       </div>
                       {pt.isPareto && (
                         <div className="mt-1 text-[10px] text-emerald-300 font-semibold">
@@ -147,18 +160,41 @@ export function ParetoFrontierChart({
                   );
                 }}
               />
+
+              {/* Subtle connecting trajectory line across sorted feasible strategies */}
+              {allSortedForLine.length > 1 && (
+                <Scatter
+                  name="Frontier Guide"
+                  data={allSortedForLine}
+                  line={{ stroke: "#047857", strokeWidth: 2, strokeDasharray: "5 4" }}
+                  lineType="joint"
+                  shape={() => <g />}
+                  legendType="none"
+                  tooltipType="none"
+                />
+              )}
+
               <Scatter
                 name="Feasible"
                 data={dominatedPoints}
                 fill="#64748B"
                 onClick={(d) => {
-                  if (d?.id) onSelect(d.id as PathwayStrategyResult["id"]);
+                  if (d?.id) onSelect(d.id as PathwayId);
                 }}
                 shape={(props: unknown) => {
                   const p = props as { cx: number; cy: number; payload: ChartPoint };
                   const sel = p.payload.isSelected;
                   return (
                     <g style={{ cursor: "pointer" }}>
+                      {sel && (
+                        <circle
+                          cx={p.cx}
+                          cy={p.cy}
+                          r={13}
+                          fill="#1D4ED8"
+                          fillOpacity={0.16}
+                        />
+                      )}
                       <circle
                         cx={p.cx}
                         cy={p.cy}
@@ -169,7 +205,7 @@ export function ParetoFrontierChart({
                       />
                       <text
                         x={p.cx}
-                        y={p.cy - 11}
+                        y={p.payload.id === "stacked_rescue" ? p.cy + 20 : p.cy - 12}
                         textAnchor="middle"
                         fontSize={10}
                         fontWeight={sel ? 700 : 500}
@@ -186,7 +222,7 @@ export function ParetoFrontierChart({
                 data={paretoPoints}
                 fill="#047857"
                 onClick={(d) => {
-                  if (d?.id) onSelect(d.id as PathwayStrategyResult["id"]);
+                  if (d?.id) onSelect(d.id as PathwayId);
                 }}
                 shape={(props: unknown) => {
                   const p = props as { cx: number; cy: number; payload: ChartPoint };
@@ -212,7 +248,7 @@ export function ParetoFrontierChart({
                       />
                       <text
                         x={p.cx}
-                        y={p.cy - 12}
+                        y={p.payload.id === "stacked_rescue" ? p.cy + 21 : p.cy - 12}
                         textAnchor="middle"
                         fontSize={10.5}
                         fontWeight={700}

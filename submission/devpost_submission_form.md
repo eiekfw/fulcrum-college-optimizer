@@ -11,7 +11,7 @@
 - **Try it out links:**
   - Live Demo: `https://fulcrum-college-optimizer.vercel.app`
   - GitHub Repository: `https://github.com/eiekfw/fulcrum-college-optimizer`
-- **Video Demo Link:** *(Upload `submission/demo.mp4` v3.0 to YouTube and paste the new link here!)*
+- **Video Demo Link:** `https://youtu.be/90w4Sax1qJE`
 - **Thumbnail / Cover Image:** `submission/cover.png` (1920×1080 v3.0)
 
 ---

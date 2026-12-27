@@ -9,6 +9,8 @@ import type {
   BreakEvenProbe,
   BreakEvenResponse,
   CollegeSummary,
+  DiscoveredGemItem,
+  DiscoverResponse,
   HousingOption,
   KnapsackRequest,
   KnapsackResponse,
@@ -345,6 +347,11 @@ function answerToPathway(
     federalLoanAmount,
     totalRepaid,
     minimumTotalRepaid,
+    lowestFixedTotalRepaid: answer.lowest_fixed_payment?.result?.total_cost
+      ? Math.round(answer.lowest_fixed_payment.result.total_cost)
+      : null,
+    interestBeforeGrad: Math.round(answer.headline.breakdown?.interest_before_grad ?? 0),
+    interestAfterGrad: Math.round(answer.headline.breakdown?.interest_after_grad ?? 0),
     interestSavedVsMinimum,
     monthlyPayment: Math.round(answer.headline.monthly_payment ?? 0),
     lowestFixedMonthly: answer.lowest_fixed_payment?.monthly_payment ?? null,
@@ -595,6 +602,21 @@ export async function runMultiPathwayOptimization(
 
   const isAwardMode = profile.inputMode === "award_letter" && Boolean(profile.awardOverride);
 
+  const existingDebtItems: PreexistingDebtItem[] =
+    profile.existingDebtBalance && profile.existingDebtBalance > 0
+      ? [
+          {
+            provider_name: "Existing Student Loans",
+            balance: Math.round(profile.existingDebtBalance),
+            rate: 0.0652,
+            term_years: 10,
+            payment_status: "no_payments",
+            accrues_interest_if_no_payments: true,
+            loan_type: "student",
+          },
+        ]
+      : [];
+
   const baseRequestRaw: PlanPersonInput = applyAwardOverrideFields(
     {
       college: detail.unit_id,
@@ -605,6 +627,10 @@ export async function runMultiPathwayOptimization(
       family_income: profile.familyIncome,
       parent_contribution: profile.parentContribution,
       student_employment_contribution: profile.workContribution,
+      ...(profile.yearsRemaining && profile.yearsRemaining >= 1 && profile.yearsRemaining <= 6
+        ? { graduation_time: Math.round(profile.yearsRemaining) }
+        : {}),
+      ...(existingDebtItems.length > 0 ? { preexisting_debt: existingDebtItems } : {}),
     },
     profile
   );
@@ -1462,5 +1488,160 @@ export async function runStressTest(
     paymentLimit: answer.payment_limit,
     explanation: answer.explanation,
     gradBuddyUrl: answer.link.url,
+  };
+}
+
+// High-endowment, generous need-based aid universities that frequently eliminate tuition for low/middle-income families
+const HIGH_AID_BENCHMARK_IDS = [
+  "186131", // Princeton University
+  "227757", // Rice University
+  "243744", // Stanford University
+  "221999", // Vanderbilt University
+  "166683", // MIT
+  "199120", // UNC Chapel Hill
+];
+
+export async function runHiddenGemDiscovery(
+  profile: StudentProfileInput
+): Promise<DiscoverResponse> {
+  const startedAt = Date.now();
+  const allColleges = await getAllColleges();
+  const homeState = profile.homeState.toUpperCase();
+  const degreeType = profile.degreeType ?? "bachelors";
+
+  const selected: Array<{
+    college: CollegeSummary;
+    category: DiscoveredGemItem["category"];
+  }> = [];
+
+  const addIfNew = (c: CollegeSummary | undefined, category: DiscoveredGemItem["category"]) => {
+    if (!c) return;
+    if (c.unit_id === profile.collegeId) return;
+    if (!c.degrees.includes(degreeType)) return;
+    if (selected.some((s) => s.college.unit_id === c.unit_id)) return;
+    selected.push({ college: c, category });
+  };
+
+  // 1. Primary in-state public flagship
+  const flagship = findPublicFlagshipInState(allColleges, homeState, profile.collegeId);
+  addIfNew(flagship ?? undefined, "in_state_public");
+
+  // 2. Secondary in-state public university (strong regional / state option)
+  const statePublics = allColleges
+    .filter(
+      (c) =>
+        c.state === homeState &&
+        c.sector === "public" &&
+        c.unit_id !== profile.collegeId &&
+        c.unit_id !== flagship?.unit_id &&
+        c.degrees.includes(degreeType) &&
+        !c.name.toLowerCase().includes("online") &&
+        !c.name.toLowerCase().includes("health")
+    )
+    .sort((a, b) => {
+      const score = (x: CollegeSummary) =>
+        (x.name.toLowerCase().includes("university") ? 20 : 0) +
+        (x.degrees.includes("masters") ? 10 : 0);
+      return score(b) - score(a) || a.name.localeCompare(b.name);
+    });
+  addIfNew(statePublics[0], "in_state_public");
+
+  // 3. Up to 3 high-endowment need-based / national high-ROI schools to fight undermatching
+  for (const id of HIGH_AID_BENCHMARK_IDS) {
+    if (selected.length >= 5) break;
+    const found = allColleges.find((c) => c.unit_id === id);
+    addIfNew(
+      found,
+      found?.sector === "private" ? "need_based_private" : "national_value"
+    );
+  }
+
+  const results = await Promise.all(
+    selected.map(async ({ college, category }): Promise<DiscoveredGemItem | null> => {
+      const req: PlanPersonInput = {
+        college: college.unit_id,
+        major: profile.major,
+        state: homeState,
+        degree_type: degreeType,
+        housing: college.default_housing,
+        family_income: profile.familyIncome,
+        parent_contribution: profile.parentContribution,
+        student_employment_contribution: profile.workContribution,
+      };
+      try {
+        const { answer } = await solveGradBuddyPlan({
+          person: req,
+          fill_defaults: true,
+          limit_payments_practical: true,
+        });
+        const pw = answerToPathway(
+          {
+            id: "in_state_flagship",
+            name: college.short_name || college.name,
+            shortLabel: college.short_name || college.name,
+            leverDescription: `${college.city}, ${college.state} (${college.sector})`,
+            requestSnapshot: req,
+          },
+          answer
+        );
+
+        const stickerCoa = pw.firstYearCostOfAttendance;
+        const grantsPerYear = pw.estimatedGrantsPerYear;
+        const grantRatio = stickerCoa > 0 ? grantsPerYear / stickerCoa : 0;
+
+        const isUndermatchingGem =
+          pw.status === "no-loans" ||
+          (pw.status === "plan" && (grantRatio >= 0.55 || pw.privateLoanAmount === 0));
+
+        let gemReason = "Feasible lower-debt alternative";
+        if (pw.status === "no-loans") {
+          gemReason = `Debt-free ($0 borrowed) — ${Math.round(grantRatio * 100)}% covered by grants & support`;
+        } else if (category === "need_based_private" && grantRatio >= 0.55) {
+          gemReason = `High-aid private gem: ${Math.round(
+            grantRatio * 100
+          )}% of $${stickerCoa.toLocaleString()} sticker price covered by need-based grants`;
+        } else if (pw.privateLoanAmount === 0 && pw.status === "plan") {
+          gemReason = `Zero private loans — 100% federal-only repayment`;
+        } else if (pw.status === "no-plan") {
+          gemReason = "Exceeds metro budget cap at this income level";
+        }
+
+        return {
+          unitId: college.unit_id,
+          collegeName: college.name,
+          city: college.city,
+          state: college.state,
+          sector: college.sector,
+          category,
+          isUndermatchingGem,
+          gemReason,
+          stickerCoa,
+          grantsPerYear,
+          pathway: pw,
+        };
+      } catch {
+        return null;
+      }
+    })
+  );
+
+  const gems = results
+    .filter((x): x is DiscoveredGemItem => x !== null)
+    .sort((a, b) => {
+      const aFeas = a.pathway.status === "no-plan" ? 1 : 0;
+      const bFeas = b.pathway.status === "no-plan" ? 1 : 0;
+      if (aFeas !== bFeas) return aFeas - bFeas;
+      return (
+        a.pathway.totalRepaid - b.pathway.totalRepaid ||
+        b.pathway.tenYearNetWealth - a.pathway.tenYearNetWealth
+      );
+    });
+
+  return {
+    major: profile.major,
+    homeState,
+    familyIncome: profile.familyIncome,
+    gems,
+    elapsedMs: Date.now() - startedAt,
   };
 }

@@ -4,7 +4,9 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Building2,
+  Download,
   FileSearch,
+  FileUp,
   GraduationCap,
   Loader2,
   Search,
@@ -16,9 +18,14 @@ import {
   parseAwardLetterText,
   SAMPLE_AWARD_LETTER,
 } from "@/lib/award-parser";
+import {
+  extractTextFromPdfFile,
+  generateSampleAwardPdfBlob,
+} from "@/lib/pdf-client";
 import type {
   CollegeDetail,
   CollegeSummary,
+  DegreeType,
   HousingOption,
   MajorSummary,
   StudentProfileInput,
@@ -59,8 +66,11 @@ export function ProfileSidebar({
   const [majorFilter, setMajorFilter] = useState("");
 
   const [awardText, setAwardText] = useState<string>("");
+  const [pdfStatus, setPdfStatus] = useState<string | null>(null);
+  const [pdfLoading, setPdfLoading] = useState<boolean>(false);
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const pdfInputRef = useRef<HTMLInputElement>(null);
 
   const inputMode = profile.inputMode ?? "estimate";
 
@@ -169,6 +179,52 @@ export function ProfileSidebar({
         },
       });
     }
+  }
+
+  async function handlePdfUpload(file: File | null | undefined) {
+    if (!file) return;
+    setPdfLoading(true);
+    setPdfStatus(null);
+    try {
+      const extracted = await extractTextFromPdfFile(file);
+      if (!extracted) {
+        setPdfStatus("No selectable text found in PDF. Try pasting text directly.");
+        return;
+      }
+      setAwardText(extracted);
+      const parsed = parseAwardLetterText(extracted);
+      setPdfStatus(`Extracted "${file.name}" locally in browser (zero upload).`);
+      if (parsed.tuition > 0) {
+        const next: StudentProfileInput = {
+          ...profile,
+          inputMode: "award_letter",
+          workContribution: parsed.workStudyAmount || profile.workContribution,
+          awardOverride: {
+            tuition: parsed.tuition,
+            roomAndBoard: parsed.roomAndBoard,
+            otherExpenses: parsed.otherExpenses,
+            grantsTotal: parsed.totalGrants,
+            disguisedLoansTotal: parsed.disguisedLoansTotal,
+          },
+        };
+        onChangeProfile(next);
+        onSubmit(next);
+      }
+    } catch (err) {
+      setPdfStatus(err instanceof Error ? err.message : "Could not read PDF file.");
+    } finally {
+      setPdfLoading(false);
+    }
+  }
+
+  function handleDownloadSamplePdf() {
+    const blob = generateSampleAwardPdfBlob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Purdue-2026-Sample-Financial-Aid-Offer.pdf";
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function applySampleAwardAndSolve() {
@@ -306,14 +362,67 @@ export function ProfileSidebar({
               <ShieldAlert className="w-4 h-4 text-[var(--status-infeasible)]" aria-hidden="true" />
               Award letter trap detector
             </h2>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleDownloadSamplePdf}
+                className="text-[11px] font-semibold text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] inline-flex items-center gap-0.5 cursor-pointer"
+                title="Download a real sample PDF to test drag-and-drop parsing"
+              >
+                <Download className="w-3 h-3" aria-hidden="true" />
+                Sample PDF
+              </button>
+              <button
+                type="button"
+                onClick={applySampleAwardAndSolve}
+                disabled={loading}
+                className="text-[11px] font-semibold text-[var(--accent-signal)] hover:underline cursor-pointer"
+              >
+                Load &amp; solve
+              </button>
+            </div>
+          </div>
+
+          {/* 100% Local Client-Side PDF Dropzone */}
+          <div
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              handlePdfUpload(e.dataTransfer.files?.[0]);
+            }}
+            className="rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3 py-2.5 text-center"
+          >
+            <input
+              ref={pdfInputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              aria-label="Upload college financial aid award letter PDF"
+              onChange={(e) => handlePdfUpload(e.target.files?.[0])}
+              className="sr-only"
+            />
             <button
               type="button"
-              onClick={applySampleAwardAndSolve}
-              disabled={loading}
-              className="text-[11px] font-semibold text-[var(--accent-signal)] hover:underline cursor-pointer"
+              onClick={() => pdfInputRef.current?.click()}
+              disabled={pdfLoading}
+              className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:text-[var(--accent-signal)] cursor-pointer"
             >
-              Load sample &amp; solve
+              {pdfLoading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  Extracting PDF locally...
+                </>
+              ) : (
+                <>
+                  <FileUp className="w-3.5 h-3.5 text-[var(--accent-signal)]" aria-hidden="true" />
+                  Upload or drop offer PDF (100% browser-local)
+                </>
+              )}
             </button>
+            {pdfStatus && (
+              <p className="text-[10px] text-[var(--status-feasible)] font-medium mt-1">
+                {pdfStatus}
+              </p>
+            )}
           </div>
           <textarea
             aria-label="Paste college financial aid award letter text"
@@ -675,6 +784,87 @@ export function ProfileSidebar({
             />
           </div>
         </div>
+
+        {/* Collapsible Current College / Grad School (College+) Options */}
+        <details className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-2">
+          <summary className="text-xs font-semibold text-[var(--ink-secondary)] cursor-pointer select-none">
+            Current student / grad school options
+          </summary>
+          <div className="mt-2.5 space-y-2.5">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label
+                  htmlFor="degree-type"
+                  className="block text-[11px] font-semibold text-[var(--ink-secondary)] mb-1"
+                >
+                  Degree level
+                </label>
+                <select
+                  id="degree-type"
+                  value={profile.degreeType}
+                  onChange={(e) =>
+                    onChangeProfile({
+                      ...profile,
+                      degreeType: e.target.value as DegreeType,
+                    })
+                  }
+                  className="w-full px-2 py-1.5 text-xs rounded-md border border-[var(--border-hairline)] bg-white"
+                >
+                  <option value="bachelors">Bachelor&apos;s</option>
+                  <option value="masters">Master&apos;s (Grad)</option>
+                  <option value="associates">Associate&apos;s</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  htmlFor="years-remaining"
+                  className="block text-[11px] font-semibold text-[var(--ink-secondary)] mb-1"
+                >
+                  Years remaining
+                </label>
+                <select
+                  id="years-remaining"
+                  value={profile.yearsRemaining ?? ""}
+                  onChange={(e) =>
+                    onChangeProfile({
+                      ...profile,
+                      yearsRemaining: e.target.value ? Number(e.target.value) : undefined,
+                    })
+                  }
+                  className="w-full px-2 py-1.5 text-xs rounded-md border border-[var(--border-hairline)] bg-white"
+                >
+                  <option value="">Default (full)</option>
+                  <option value="1">1 year left</option>
+                  <option value="2">2 years left</option>
+                  <option value="3">3 years left</option>
+                  <option value="4">4 years</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label
+                htmlFor="existing-debt"
+                className="block text-[11px] font-semibold text-[var(--ink-secondary)] mb-1"
+              >
+                Existing student loans already owed ($)
+              </label>
+              <input
+                id="existing-debt"
+                type="text"
+                inputMode="numeric"
+                value={profile.existingDebtBalance ?? 0}
+                onChange={(e) => {
+                  const val = Number(e.target.value.replace(/[^\d]/g, "")) || 0;
+                  onChangeProfile({
+                    ...profile,
+                    existingDebtBalance: val > 0 ? Math.min(250000, val) : undefined,
+                  });
+                }}
+                className="w-full px-2.5 py-1.5 text-xs font-mono tabular-nums rounded-md border border-[var(--border-hairline)] bg-white"
+              />
+            </div>
+          </div>
+        </details>
 
         <button
           type="submit"

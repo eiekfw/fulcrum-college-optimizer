@@ -28,6 +28,7 @@ import { STUDENT_PRESETS } from "@/lib/presets";
 import { BreakEvenPanel } from "./BreakEvenPanel";
 import { CompareArena } from "./CompareArena";
 import { formatCompactCurrency, formatCurrency, formatMonthsToYears } from "./formatters";
+import { HiddenGemScanner } from "./HiddenGemScanner";
 import { KnapsackBuilder } from "./KnapsackBuilder";
 import { MethodologyDialog } from "./MethodologyDialog";
 import { ParetoFrontierChart } from "./ParetoFrontierChart";
@@ -664,6 +665,26 @@ export function FulcrumStudio() {
                   breakEven={breakEven}
                   onPinPathway={(pw, lbl) => handleTogglePin(pw, lbl)}
                   onInspectPathway={(pw) => setCustomInspectedPathway(pw)}
+                />
+
+                {/* Undermatching Rescue: Hidden-Gem Alternative School Scanner */}
+                <HiddenGemScanner
+                  profile={profile}
+                  pinnedKeys={pinnedKeys}
+                  onPinGem={(pw, lbl) => handleTogglePin(pw, lbl)}
+                  onSwitchToCollege={(unitId, name) => {
+                    const next: StudentProfileInput = {
+                      ...profile,
+                      collegeId: unitId,
+                      collegeName: name,
+                      inputMode: "estimate",
+                      awardOverride: null,
+                    };
+                    setActivePresetId(null);
+                    setProfile(next);
+                    runOptimization(next);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
                 />
 
                 {/* Multi-Offer Head-to-Head Showdown Arena */}

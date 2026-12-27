@@ -542,6 +542,124 @@ export function PathwayDeepDive({
             </div>
           )}
 
+          {/* Principal vs. Interest Drag + 3-Mode Repayment Comparison Strip */}
+          {pathway.status === "plan" && pathway.totalRepaid > 0 && (
+            <div className="grid lg:grid-cols-2 gap-4">
+              {/* Interest Drag Bar */}
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4 space-y-2.5">
+                {(() => {
+                  const totalInterest = Math.max(
+                    0,
+                    pathway.interestBeforeGrad + pathway.interestAfterGrad ||
+                      pathway.totalRepaid - pathway.totalBorrowed
+                  );
+                  const interestPct =
+                    pathway.totalRepaid > 0
+                      ? Math.round((totalInterest / pathway.totalRepaid) * 100)
+                      : 0;
+                  const principalPct = Math.max(0, 100 - interestPct);
+                  const preGradPct =
+                    pathway.totalRepaid > 0
+                      ? Math.round((pathway.interestBeforeGrad / pathway.totalRepaid) * 100)
+                      : 0;
+                  const postGradPct = Math.max(0, interestPct - preGradPct);
+
+                  return (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-xs font-bold text-[var(--ink-primary)]">
+                          Principal vs. compounding interest drag
+                        </h3>
+                        <span className="text-xs font-mono font-bold text-[var(--status-caution)]">
+                          {interestPct}% goes to interest ({formatCurrency(totalInterest)})
+                        </span>
+                      </div>
+                      <div className="h-3.5 w-full rounded-full overflow-hidden flex bg-slate-200">
+                        <div
+                          className="bg-[var(--ink-primary)] h-full"
+                          style={{ width: `${principalPct}%` }}
+                          title={`Principal borrowed: ${formatCurrency(pathway.totalBorrowed)}`}
+                        />
+                        <div
+                          className="bg-amber-500 h-full"
+                          style={{ width: `${preGradPct}%` }}
+                          title={`In-school interest: ${formatCurrency(pathway.interestBeforeGrad)}`}
+                        />
+                        <div
+                          className="bg-[var(--status-infeasible)] h-full"
+                          style={{ width: `${postGradPct}%` }}
+                          title={`Post-grad interest: ${formatCurrency(pathway.interestAfterGrad)}`}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-[11px] text-[var(--ink-secondary)] font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-xs bg-[var(--ink-primary)]" />
+                          Principal: {formatCurrency(pathway.totalBorrowed)}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-xs bg-amber-500" />
+                          Before grad: {formatCurrency(pathway.interestBeforeGrad)}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="w-2.5 h-2.5 rounded-xs bg-[var(--status-infeasible)]" />
+                          After grad: {formatCurrency(pathway.interestAfterGrad)}
+                        </span>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              {/* 3-Way Repayment Strategy Strip */}
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                <h3 className="text-xs font-bold text-[var(--ink-primary)] mb-2">
+                  3 official GradBuddy repayment strategies compared
+                </h3>
+                <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums">
+                  <div className="rounded-lg bg-[var(--status-feasible-bg)] border border-[var(--status-feasible-border)] p-2.5">
+                    <div className="font-sans text-[10px] font-bold text-[var(--status-feasible)]">
+                      Optimal faster
+                    </div>
+                    <div className="font-extrabold text-[var(--ink-primary)] mt-0.5">
+                      {formatCurrency(pathway.totalRepaid)}
+                    </div>
+                    <div className="text-[10px] text-[var(--ink-secondary)] mt-0.5">
+                      {formatCurrency(pathway.monthlyPayment)}/mo
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
+                    <div className="font-sans text-[10px] font-semibold text-[var(--ink-secondary)]">
+                      Lowest fixed
+                    </div>
+                    <div className="font-bold text-[var(--ink-primary)] mt-0.5">
+                      {pathway.lowestFixedTotalRepaid
+                        ? formatCurrency(pathway.lowestFixedTotalRepaid)
+                        : "—"}
+                    </div>
+                    <div className="text-[10px] text-[var(--ink-muted)] mt-0.5">
+                      {pathway.lowestFixedMonthly
+                        ? `${formatCurrency(pathway.lowestFixedMonthly)}/mo`
+                        : "—"}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-white border border-[var(--border-hairline)] p-2.5">
+                    <div className="font-sans text-[10px] font-semibold text-[var(--ink-secondary)]">
+                      Minimum-only
+                    </div>
+                    <div className="font-bold text-[var(--status-infeasible)] mt-0.5">
+                      {formatCurrency(pathway.minimumTotalRepaid)}
+                    </div>
+                    <div className="text-[10px] text-[var(--status-infeasible)] mt-0.5">
+                      {pathway.interestSavedVsMinimum > 0
+                        ? `+${formatCurrency(pathway.interestSavedVsMinimum)} more`
+                        : "Same cost"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Year-by-year college cost ledger */}
           {pathway.collegeYears.length > 0 && (
             <div>

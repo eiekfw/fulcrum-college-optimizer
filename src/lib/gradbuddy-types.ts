@@ -297,6 +297,8 @@ export interface StudentProfileInput {
   parentContribution: number;
   workContribution: number;
   outsideScholarship: number;
+  yearsRemaining?: number;
+  existingDebtBalance?: number;
   inputMode?: "estimate" | "award_letter";
   awardOverride?: AwardLetterOverride | null;
 }
@@ -346,6 +348,9 @@ export interface PathwayStrategyResult {
   federalLoanAmount: number;
   totalRepaid: number;
   minimumTotalRepaid: number;
+  lowestFixedTotalRepaid: number | null;
+  interestBeforeGrad: number;
+  interestAfterGrad: number;
   interestSavedVsMinimum: number;
   monthlyPayment: number;
   lowestFixedMonthly: number | null;
@@ -482,4 +487,26 @@ export interface PinnedOfferItem {
   major: string;
   homeState: string;
   pathway: PathwayStrategyResult;
+}
+
+export interface DiscoveredGemItem {
+  unitId: string;
+  collegeName: string;
+  city: string;
+  state: string;
+  sector: "public" | "private";
+  category: "in_state_public" | "need_based_private" | "national_value";
+  isUndermatchingGem: boolean;
+  gemReason: string;
+  stickerCoa: number;
+  grantsPerYear: number;
+  pathway: PathwayStrategyResult;
+}
+
+export interface DiscoverResponse {
+  major: string;
+  homeState: string;
+  familyIncome: number;
+  gems: DiscoveredGemItem[];
+  elapsedMs: number;
 }

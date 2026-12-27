@@ -1,42 +1,38 @@
-# Fulcrum — Official Demo Voiceover Script (Cosmo Hacks 2026)
+# Fulcrum v2.0 — Official Demo Voiceover Script (Cosmo Hacks 2026)
 
 - **Division Declaration (Mandatory, < 5s):** College+ Division, Cosmo Hacks 2026
 - **Language:** English (International Judging Panel)
-- **Target Duration:** ~148–160 seconds (Strictly within official 120–180s requirement)
-- **Voice:** Microsoft Neural TTS (`en-US-AndrewNeural`, crisp natural presenter pace `+8%`)
+- **Target Duration:** ~158–166 seconds (Strictly within official 120–180s requirement)
+- **Voice:** Microsoft Neural TTS (`en-US-AndrewNeural`, crisp natural presenter pace `+9%`)
 
 ---
 
 ## Segment-by-Segment Script & Visual Choreography
 
-### Segment 1 — Mandatory Division Declaration, Brand & Pain Point (~0:00–0:16)
-**Visual:** Fulcrum opens cleanly at 1920×1080 showing the Rescue Verdict for Purdue University Computer Science (Illinois student, $95k income, $15k/yr family support).
-> "Hi judges! This is our submission for the College+ Division of Cosmo Hacks 2026. Meet Fulcrum, a college affordability rescue and multi-pathway optimization studio powered live by the GradBuddy Plan API. Every spring, students receive dream admission offers only to discover standard four-year borrowing is mathematically infeasible."
+### Segment 1 — Mandatory Division Declaration, Brand & Pain Point (~0:00–0:17)
+**Visual:** Fulcrum v2.0 opens cleanly at 1920×1080 showing the Rescue Verdict for Purdue University Computer Science (Illinois student, $95k income, $15k/yr family support) with Sticker vs. True Net/yr KPI and 7-lever matrix. (Cursor hidden during opening frame.)
+> "Hi judges! This is our submission for the College+ Division of Cosmo Hacks 2026. Meet Fulcrum, a college affordability rescue and multi-pathway optimization studio powered live by the GradBuddy Plan API. Every spring, students receive college offers that disguise loans as aid—or turn out mathematically infeasible under real metro living costs."
 
-### Segment 2 — 6-Lever Structural Pathway Matrix (~0:16–0:39)
-**Visual:** Smooth scroll into the 6-lever structural pathway matrix; highlight Baseline (Infeasible), 3-Year Fast-Track, Strategic Work-Study, 2+2 Community College Transfer, and In-State Benchmark (UIUC).
-> "Instead of stopping at a red warning, Fulcrum solves six structural rescue levers live on GradBuddy's HiGHS optimizer. Here, an Illinois student's four-year Purdue Computer Science baseline is infeasible. Yet Fulcrum immediately unlocks four viable rescues: graduating in three years, strategic campus work-study, a two-stage community college transfer cutting repayment to ninety-eight thousand dollars, and an in-state UIUC benchmark for five hundred two dollars with zero private loans."
+### Segment 2 — 7-Lever Structural Matrix & Stacked Dream-School Knapsack (~0:17–0:39)
+**Visual:** Smooth scroll into the 7-lever structural pathway matrix; highlight Baseline (Infeasible), 3-Year Fast-Track, Strategic Work-Study, 2+2 Transfer ($98k), Dream-School Stacked Knapsack ($83k repaid, $1.25M 10-yr net wealth), and In-State UIUC ($502, $1.86M 10-yr net wealth).
+> "Instead of stopping at a single red warning, Fulcrum solves seven structural rescue pathways live on GradBuddy's HiGHS optimizer. Here, an Illinois student's four-year Purdue Computer Science baseline is infeasible. Fulcrum immediately unlocks five viable rescues—including a stacked dream-school knapsack combining two-plus-two transfer and work-study to cut Purdue repayment to eighty-three thousand dollars, alongside an in-state UIUC benchmark for just five hundred two dollars and one point eight six million dollars in ten-year net wealth."
 
-### Segment 3 — Pareto Frontier & Scholarship Break-Even Binary Search (~0:39–1:01)
-**Visual:** Scroll to the Pareto Payoff Frontier scatter plot and Scholarship Break-Even Finder; click "Find threshold" live and watch the 7-step binary search converge to $4,000/yr.
-> "Below the matrix, our interactive Pareto frontier plots total repayment against years to debt freedom, tagging every non-dominated option. Next to it is our Scholarship Break-Even Finder. Clicking Find Threshold runs a live binary search on GradBuddy while preserving native grants. In seven probes, Fulcrum pinpoints the exact target: just four thousand dollars a year in scholarships flips Purdue Computer Science from infeasible to feasible."
+### Segment 3 — Pareto Frontier Curve & Multi-Goal Break-Even Solver (~0:39–1:01)
+**Visual:** Scroll to Pareto Payoff Frontier (with emerald dashed frontier curve) and Multi-Goal Break-Even Solver; click "Find threshold" live and watch all 7 convergence rows render unclipped with the emerald "Target" badge on $4,000/yr.
+> "Below the matrix, our interactive Pareto frontier traces total repayment against years to debt freedom. Right next to it sits our Multi-Goal Scholarship Break-Even Solver. Students can target feasibility, zero private loans, or a custom monthly payment cap. Clicking Find Threshold runs a live binary search while preserving native grants—converging in seven visible probes to prove just four thousand dollars a year flips Purdue Computer Science to feasible."
 
-### Segment 4 — Deep Dive: 2+2 Transfer Amortization & Year-by-Year Costs (~1:01–1:16)
-**Visual:** Click the "2+2 Community College Transfer" row in the matrix and inspect the Amortization & costs tab (Recharts optimal vs. minimum-only curve, loan stack, and attendance ledger).
-> "Clicking any row opens its full workbench. Selecting the two-plus-two transfer shows GradBuddy's real monthly payoff curve against minimum payments, the federal-versus-private loan stack, the yearly cost ledger, and a cryptographically signed GradBuddy share link."
+### Segment 4 — Interactive "Pack Your Knapsack" & Multi-Offer Showdown (~1:01–1:24)
+**Visual:** Scroll smoothly to "Pack your knapsack: stack multiple levers", click "Apply $4,000/yr break-even target" or keep default 2+2 + Work-Study + Scholarships, click "Solve custom stacked knapsack" live (showing $75k repaid / $1.26M 10-yr wealth!), click "Pin to compare", then scroll into Multi-Offer Showdown Arena and click "Auto-pin top 3 pathways" showing side-by-side Lowest Debt & Top 10-Yr ROI cards.
+> "Inspired by GradBuddy's optimization workshop, families can also pack their own knapsack—stacking degree pace, housing, campus work, outside scholarships, and optional Parent PLUS family co-pay live on HiGHS. One click solves the custom bundle and pins it into our Multi-Offer Head-to-Head Showdown, comparing up to three pathways or universities side-by-side on both lowest debt and top ten-year net wealth."
 
-### Segment 5 — Post-Grad Metro Reality & Live Shock Stress Test (~1:16–1:34)
-**Visual:** Switch to "Metro reality & stress test" tab showing Indianapolis metro paycheck waterfall; click "Run live shock test" with a -15% recession salary drop and show live resilience verdict.
-> "Under Metro Reality and Stress Test, Fulcrum breaks down the graduate's Year-One paycheck in their actual college metro—separating taxes and living-wage rent from loan payments and monthly buffer. Testing a fifteen percent recession salary drop re-solves live on GradBuddy, proving whether the strategy survives real-world shocks."
+### Segment 5 — 10-Year Net Wealth ROI, Metro Reality & Live Shock Test (~1:24–1:46)
+**Visual:** Select "Dream-School Stacked Knapsack", scroll to Inspecting deep-dive; show Optimal vs. Minimum-only payoff curve, click "10-yr net wealth" toggle showing the green 10-year cumulative net wealth ROI chart; switch to "Metro reality & stress test" tab and click "Run live shock test" (-15% recession salary drop).
+> "Clicking any strategy opens its full analytical workbench. Toggle directly between GradBuddy's optimal debt payoff curve and ten-year post-graduation net wealth ROI. Under Metro Reality and Stress Test, Fulcrum breaks down the graduate's Year-One paycheck against real metro rent and taxes—then stress-tests a fifteen percent recession salary drop live to prove whether the plan survives."
 
-### Segment 6 — Adjacent Major Radar & Financial Aid Appeal Brief (~1:34–1:52)
-**Visual:** Click "Adjacent major radar" tab showing real Purdue majors and salaries; switch to "Aid appeal & counselor brief", type student name "Jordan Rivera", revealing the auto-generated appeal letter with real $49,575 COA and $4,000/yr threshold.
-> "Students can also compare real College Scorecard earnings in our Adjacent Major Radar. Then, in one click, Fulcrum turns those verified numbers—including the real forty-nine thousand five hundred seventy-five dollar first-year cost and four thousand dollar break-even target—into a data-backed Financial Aid Appeal letter ready to copy or print."
+### Segment 6 — Financial Aid Award Letter Trap Detector (~1:46–2:09)
+**Visual:** Scroll to top of left sidebar, click "Audit award letter", click "Load sample & solve". Highlight the red Trap Detector card crossing out Claimed Net ($17,574/yr) vs. True Audited Net ($44,574/yr), flagging $24,000 in disguised loans & Parent PLUS and $3,000 unearned work-study, and solving all 7 pathways live with the "Audited award letter" badge.
+> "Already have a real offer letter in hand? Switch to Audit Award Letter and paste the text. Fulcrum's deterministic auditor immediately flags hidden traps—catching twenty-four thousand dollars of Parent PLUS and student loans disguised as aid, plus unearned work-study—exposing a true net price of forty-four thousand five hundred seventy-four dollars instead of the claimed seventeen thousand, and re-solving all seven rescue levers automatically."
 
-### Segment 7 — Private-Debt Elimination Preset & 6,000+ College Live Search (~1:52–2:11)
-**Visual:** Scroll to left sidebar, click "Eliminate Private Debt" preset (University of Minnesota Economics), watch all 6 levers live-solve showing Commute From Home ($0 debt-free) and Work-Study Leverage multiplier; then type "UCLA" in Target university search box showing instant IPEDS directory search.
-> "Switching to a second live case—a Minnesota Economics student with twenty-two thousand dollars in private loans—Fulcrum shows how commuting from home reaches debt-free graduation, while work-study quantifies exact dollar-for-dollar interest savings. Users can search over six thousand U.S. colleges and majors live."
-
-### Segment 8 — Architecture & Closing (~2:11–2:28)
-**Visual:** Open "How it works" native dialog briefly, then close back to the crisp full Fulcrum studio view.
-> "Built with a bounded concurrency solver queue, SHA-256 memoization, and ETag caching—zero mock data, complete income privacy—Fulcrum empowers students and school counselors to find the exact levers that make college affordable. Thank you!"
+### Segment 7 — Community Impact, Appeal Letter & Closing (~2:09–2:38)
+**Visual:** Click "Aid appeal & counselor brief" tab showing the auto-generated Financial Aid Appeal letter referencing the disguised loans, real COA, and break-even target; show "Export CSV" / "Print brief" and open "How it works" briefly, then close cleanly on the crisp Fulcrum studio overview.
+> "To support first-generation students and under-resourced school counselors in our communities, Fulcrum auto-generates a data-backed Financial Aid Appeal letter, exports full CSV ledgers and printable one-page briefs, and attaches GradBuddy's cryptographically signed share link to every pathway—with zero mock data and complete income privacy. With Fulcrum, every student can find the exact levers that make college affordable. Thank you!"

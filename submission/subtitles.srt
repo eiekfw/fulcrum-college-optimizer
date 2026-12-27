@@ -1,200 +1,212 @@
 1
-00:00:00,500 --> 00:00:01,100
+00:00:00,500 --> 00:00:01,113
 Hi judges!
 
 2
-00:00:01,100 --> 00:00:05,240
+00:00:01,113 --> 00:00:05,340
 This is our submission for the College+ Division of Cosmo Hacks 2026.
 
 3
-00:00:05,240 --> 00:00:08,960
+00:00:05,340 --> 00:00:09,138
 Meet Fulcrum, a college affordability rescue and multi-pathway
 
 4
-00:00:08,960 --> 00:00:12,500
+00:00:09,138 --> 00:00:12,753
 optimization studio powered live by the GradBuddy Plan API.
 
 5
-00:00:12,500 --> 00:00:16,700
-Every spring, students receive dream admission offers only to discover
+00:00:12,753 --> 00:00:16,919
+Every spring, students receive college offers that disguise loans as
 
 6
-00:00:16,700 --> 00:00:20,180
-standard four-year borrowing is mathematically infeasible.
+00:00:16,919 --> 00:00:20,962
+aid, or turn out mathematically infeasible under real metro living
 
 7
-00:00:20,630 --> 00:00:24,327
-Instead of stopping at a red warning, Fulcrum solves six structural
+00:00:20,962 --> 00:00:21,330
+costs.
 
 8
-00:00:24,327 --> 00:00:27,086
-rescue levers live on GradBuddy's HiGHS optimizer.
+00:00:21,780 --> 00:00:25,210
+Instead of stopping at a single red warning, Fulcrum solves seven
 
 9
-00:00:27,086 --> 00:00:30,948
-Here, an Illinois student's four-year Purdue Computer Science baseline
+00:00:25,210 --> 00:00:28,534
+structural rescue pathways live on GradBuddy's HiGHS optimizer.
 
 10
-00:00:30,948 --> 00:00:31,721
-is infeasible.
+00:00:28,534 --> 00:00:32,228
+Here, an Illinois student's four-year Purdue Computer Science baseline
 
 11
-00:00:31,721 --> 00:00:35,693
-Yet Fulcrum immediately unlocks four viable rescues: graduating in three
+00:00:32,228 --> 00:00:32,967
+is infeasible.
 
 12
-00:00:35,693 --> 00:00:39,280
-years, strategic campus work-study, a two-stage community college
+00:00:32,967 --> 00:00:36,555
+Fulcrum immediately unlocks five viable rescues, including a stacked
 
 13
-00:00:39,280 --> 00:00:42,977
-transfer cutting repayment to ninety-eight thousand dollars, and an
+00:00:36,555 --> 00:00:40,302
+dream-school knapsack combining two-plus-two transfer and work-study to
 
 14
-00:00:42,977 --> 00:00:46,839
-in-state UIUC benchmark for five hundred two dollars with zero private
+00:00:40,302 --> 00:00:43,838
+cut Purdue repayment to eighty-three thousand dollars, alongside an
 
 15
-00:00:46,839 --> 00:00:47,170
-loans.
+00:00:43,838 --> 00:00:47,584
+in-state UIUC benchmark for just five hundred two dollars and one point
 
 16
-00:00:47,620 --> 00:00:51,410
-Below the matrix, our interactive Pareto frontier plots total repayment
+00:00:47,584 --> 00:00:50,170
+eight six million dollars in ten-year net wealth.
 
 17
-00:00:51,410 --> 00:00:54,934
-against years to debt freedom, tagging every non-dominated option.
+00:00:50,620 --> 00:00:54,366
+Below the matrix, our interactive Pareto frontier traces total repayment
 
 18
-00:00:54,934 --> 00:00:57,497
-Next to it is our Scholarship Break-Even Finder.
+00:00:54,366 --> 00:00:55,927
+against years to debt freedom.
 
 19
-00:00:57,497 --> 00:01:01,127
-Clicking Find Threshold runs a live binary search on GradBuddy while
+00:00:55,927 --> 00:00:59,413
+Right next to it sits our Multi-Goal Scholarship Break-Even Solver.
 
 20
-00:01:01,127 --> 00:01:02,462
-preserving native grants.
+00:00:59,413 --> 00:01:03,159
+Students can target feasibility, zero private loans, or a custom monthly
 
 21
-00:01:02,462 --> 00:01:06,252
-In seven probes, Fulcrum pinpoints the exact target: just four thousand
+00:01:03,159 --> 00:01:03,784
+payment cap.
 
 22
-00:01:06,252 --> 00:01:09,722
-dollars a year in scholarships flips Purdue Computer Science from
+00:01:03,784 --> 00:01:07,218
+Clicking Find Threshold runs a live binary search while preserving
 
 23
-00:01:09,722 --> 00:01:10,950
-infeasible to feasible.
+00:01:07,218 --> 00:01:10,756
+native grants, converging in seven visible probes to prove just four
 
 24
-00:01:11,450 --> 00:01:13,699
-Clicking any row opens its full workbench.
+00:01:10,756 --> 00:01:14,190
+thousand dollars a year flips Purdue Computer Science to feasible.
 
 25
-00:01:13,699 --> 00:01:17,232
-Selecting the two-plus-two transfer shows GradBuddy's real monthly
+00:01:14,640 --> 00:01:18,449
+Inspired by GradBuddy's optimization workshop, families can also pack
 
 26
-00:01:17,232 --> 00:01:20,980
-payoff curve against minimum payments, the federal-versus-private loan
+00:01:18,449 --> 00:01:22,368
+their own knapsack, stacking degree pace, housing, campus work, outside
 
 27
-00:01:20,980 --> 00:01:24,781
-stack, the yearly cost ledger, and a cryptographically signed GradBuddy
+00:01:22,368 --> 00:01:26,066
+scholarships, and optional Parent PLUS family co-pay live on HiGHS.
 
 28
-00:01:24,781 --> 00:01:25,370
-share link.
+00:01:26,066 --> 00:01:29,764
+One click solves the custom bundle and pins it into our Multi-Offer
 
 29
-00:01:25,820 --> 00:01:29,650
-Under Metro Reality and Stress Test, Fulcrum breaks down the graduate's
+00:01:29,764 --> 00:01:33,573
+Head-to-Head Showdown, comparing up to three pathways or universities
 
 30
-00:01:29,650 --> 00:01:33,372
-Year-One paycheck in their actual college metro, separating taxes and
+00:01:33,573 --> 00:01:36,940
+side-by-side on both lowest debt and top ten-year net wealth.
 
 31
-00:01:33,372 --> 00:01:36,339
-living-wage rent from loan payments and monthly buffer.
+00:01:37,390 --> 00:01:40,531
+Clicking any strategy opens its full analytical workbench.
 
 32
-00:01:36,339 --> 00:01:39,846
-Testing a fifteen percent recession salary drop re-solves live on
+00:01:40,531 --> 00:01:44,051
+Toggle directly between GradBuddy's optimal debt payoff curve and
 
 33
-00:01:39,846 --> 00:01:43,460
-GradBuddy, proving whether the strategy survives real-world shocks.
+00:01:44,051 --> 00:01:46,217
+ten-year post-graduation net wealth ROI.
 
 34
-00:01:43,910 --> 00:01:47,467
-Students can also compare real College Scorecard earnings in our
+00:01:46,217 --> 00:01:50,061
+Under Metro Reality and Stress Test, Fulcrum breaks down the graduate's
 
 35
-00:01:47,467 --> 00:01:48,635
-Adjacent Major Radar.
+00:01:50,061 --> 00:01:53,960
+Year-One paycheck against real metro rent and taxes, then stress-tests a
 
 36
-00:01:48,635 --> 00:01:52,581
-Then, in one click, Fulcrum turns those verified numbers, including the
+00:01:53,960 --> 00:01:57,643
+fifteen percent recession salary drop live to prove whether the plan
 
 37
-00:01:52,581 --> 00:01:56,361
-real forty-nine thousand five hundred seventy-five dollar first-year
+00:01:57,643 --> 00:01:58,130
+survives.
 
 38
-00:01:56,361 --> 00:02:00,085
-cost and four thousand dollar break-even target, into a data-backed
+00:01:58,580 --> 00:02:00,755
+Already have a real offer letter in hand?
 
 39
-00:02:00,085 --> 00:02:02,920
-Financial Aid Appeal letter ready to copy or print.
+00:02:00,755 --> 00:02:03,302
+Switch to Audit Award Letter and paste the text.
 
 40
-00:02:03,370 --> 00:02:06,922
-Switching to a second live case, a Minnesota Economics student with
+00:02:03,302 --> 00:02:07,122
+Fulcrum's deterministic auditor immediately flags hidden traps, catching
 
 41
-00:02:06,922 --> 00:02:10,262
-twenty-two thousand dollars in private loans, Fulcrum shows how
+00:02:07,122 --> 00:02:10,889
+twenty-four thousand dollars of Parent PLUS and student loans disguised
 
 42
-00:02:10,262 --> 00:02:13,761
-commuting from home reaches debt-free graduation, while work-study
+00:02:10,889 --> 00:02:14,178
+as aid, plus unearned work-study, exposing a true net price of
 
 43
-00:02:13,761 --> 00:02:16,517
-quantifies exact dollar-for-dollar interest savings.
+00:02:14,178 --> 00:02:17,786
+forty-four thousand five hundred seventy-four dollars instead of the
 
 44
-00:02:16,517 --> 00:02:18,585
-Users can search over six thousand U.S.
+00:02:17,786 --> 00:02:21,287
+claimed seventeen thousand, and re-solving all seven rescue levers
 
 45
-00:02:18,585 --> 00:02:19,910
-colleges and majors live.
+00:02:21,287 --> 00:02:22,030
+automatically.
 
 46
-00:02:20,360 --> 00:02:24,749
-Built with a bounded concurrency solver queue, SHA-256 memoization, and
+00:02:22,480 --> 00:02:25,802
+To support first-generation students and under-resourced school
 
 47
-00:02:24,749 --> 00:02:29,139
-ETag caching, zero mock data, complete income privacy, Fulcrum empowers
+00:02:25,802 --> 00:02:29,335
+counselors in our communities, Fulcrum auto-generates a data-backed
 
 48
-00:02:29,139 --> 00:02:33,157
-students and school counselors to find the exact levers that make
+00:02:29,335 --> 00:02:32,868
+Financial Aid Appeal letter, exports full CSV ledgers and printable
 
 49
-00:02:33,157 --> 00:02:34,332
-college affordable.
+00:02:32,868 --> 00:02:36,665
+one-page briefs, and attaches GradBuddy's cryptographically signed share
 
 50
-00:02:34,332 --> 00:02:34,950
+00:02:36,665 --> 00:02:40,409
+link to every pathway, with zero mock data and complete income privacy.
+
+51
+00:02:40,409 --> 00:02:44,153
+With Fulcrum, every student can find the exact levers that make college
+
+52
+00:02:44,153 --> 00:02:44,733
+affordable.
+
+53
+00:02:44,733 --> 00:02:45,260
 Thank you!
 
